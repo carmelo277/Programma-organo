@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>FP-10 Organ Studio</title>
+<style>
+:root{--bg:#0b0d12;--panel:#151922;--panel2:#1d2330;--line:#2a3142;--txt:#e8ecf4;--mut:#8b95ab;--acc:#ffb347;--acc2:#4cc9f0;--ok:#3ddc97;--err:#ff5d6c;--wk:46px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;touch-action:manipulation}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;margin:0;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+header h1 small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+#stWrap{flex:1;display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:var(--mut)}
+#stTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:#555;flex:none}.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.warn{background:var(--acc)}.dot.err{background:var(--err)}
+button,select,input[type=text],input[type=number]{font:inherit;color:var(--txt)}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(1.3)}
+button.pri{background:var(--acc);color:#1a1100;border-color:var(--acc);font-weight:700}
+button.on{background:var(--acc2);color:#00222e;border-color:var(--acc2);font-weight:600}
+button.rec{background:var(--err);border-color:var(--err);color:#fff}
+button:disabled{opacity:.4}
+select,input[type=text],input[type=number]{background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px;width:100%;-webkit-user-select:text;user-select:text}
+#chordbar{padding:6px 12px;background:linear-gradient(#10141c,#0b0d12);border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+#chMain{font-size:34px;font-weight:800;line-height:1.05;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chMain.idle{color:#6b6450}
+#chName{font-size:13px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chNotes{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chSide{grid-row:1/4;grid-column:2;display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:11px;color:var(--mut)}
+#velBar{width:70px;height:8px;background:#222a39;border-radius:4px;overflow:hidden}#velFill{height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc),var(--err))}
+#pedal{padding:2px 8px;border-radius:8px;border:1px solid var(--line);font-weight:700}#pedal.on{background:var(--acc2);color:#00222e;border-color:var(--acc2)}
+#hist{grid-column:1/3;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:3px}
+#hist span{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:2px 9px;font-size:12px}
+#hist span:first-child{border-color:var(--acc)}
+nav{display:flex;overflow-x:auto;scrollbar-width:none;background:var(--panel);border-bottom:1px solid var(--line)}
+nav button{flex:1 0 auto;border:0;border-radius:0;background:transparent;color:var(--mut);padding:10px 14px;border-bottom:3px solid transparent}
+nav button.on{color:var(--acc);border-bottom-color:var(--acc);background:transparent;font-weight:700}
+main{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut)}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.row>span{flex:0 0 38%;font-size:13px;color:var(--mut)}
+.row>b{flex:0 0 44px;text-align:right;font-size:12px;font-weight:600}
+.row input[type=range]{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:36px;background:transparent;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:#2b3345;border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--acc);margin-top:-11px;border:2px solid #0b0d12}
+input[type=range]::-moz-range-track{height:6px;background:#2b3345;border-radius:3px}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--acc);border:2px solid #0b0d12}
+.note{font-size:12px;color:var(--mut);margin:6px 0}
+.warn{background:#2a2110;border:1px solid #6b5420;color:#ffd78a;border-radius:10px;padding:10px;font-size:13px;margin:8px 0}
+.err{background:#2b1217;border:1px solid #7a2a36;color:#ffb3bb;border-radius:10px;padding:10px;font-size:13px;margin:8px 0}
+details{margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+details>summary{padding:14px;font-weight:700;cursor:pointer;list-style:none;min-height:44px}
+details>summary::after{content:"▾";float:right;color:var(--mut)}
+details[open]>summary::after{content:"▴"}
+details>.in{padding:0 12px 12px}
+ol,ul{margin:6px 0;padding-left:20px}li{margin:4px 0;font-size:13px}
+/* drawbars */
+#drawbars{display:flex;gap:6px;justify-content:space-between}
+.db{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;touch-action:none}
+.dbn{font-weight:800;font-size:16px;color:var(--acc)}
+.dbt{position:relative;width:100%;max-width:34px;height:150px;background:#0e1117;border:1px solid var(--line);border-radius:6px;overflow:hidden;touch-action:none}
+.dbf{position:absolute;left:0;right:0;bottom:0;height:0;border-top:10px solid #000;transition:height .05s}
+.dbf.br{background:#7a4a24;border-top-color:#a8652f}.dbf.wh{background:#d9d9d9;border-top-color:#fff}.dbf.bk{background:#2a2a2a;border-top-color:#555}
+.dbl{font-size:11px;color:var(--mut)}
+/* presets */
+#presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#presets button{text-align:left;min-height:56px;line-height:1.2}#presets button small{display:block;color:var(--mut);font-size:11px;font-weight:400}
+#presets button.on small{color:#04323f}
+/* keyboard area */
+#kbarea{background:#07090d;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#ovrow{display:flex;gap:8px;padding:6px 8px 4px;align-items:center}
+#ov{position:relative;flex:1;height:30px;background:#10141c;border:1px solid var(--line);border-radius:6px;touch-action:none;overflow:hidden}
+.mk{position:absolute;top:0;bottom:0;background:#cfd3da;border-right:1px solid #07090d}
+.mk.b{background:#181c26;bottom:38%;z-index:1;border:0}
+.mk.on{background:var(--acc)!important}
+#ovwin{position:absolute;top:0;bottom:0;border:2px solid var(--acc2);background:rgba(76,201,240,.18);border-radius:4px;z-index:3;pointer-events:none}
+#kbmode{min-height:34px;padding:4px 10px;font-size:12px;flex:none}
+#octs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 8px 6px}
+#octs button{min-height:32px;padding:2px 12px;font-size:12px;flex:none;border-radius:16px}
+#kbscroll{overflow-x:auto;overflow-y:hidden;height:132px;position:relative;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#kbscroll::-webkit-scrollbar{display:none}
+#kbscroll.play{touch-action:none}#kbscroll.scroll{touch-action:pan-x}
+#kb{position:relative;height:100%;width:calc(52*var(--wk))}
+.key{position:absolute;touch-action:inherit}
+.wk{top:0;bottom:0;width:var(--wk);background:linear-gradient(#fdfdfd,#dcdce2);border:1px solid #7d7d85;border-radius:0 0 6px 6px;color:#666;font-size:10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
+.bk{top:0;height:62%;width:calc(var(--wk)*.62);background:linear-gradient(#2b2b2b,#000);border:1px solid #000;border-radius:0 0 5px 5px;z-index:2}
+.key.has::after{content:"";position:absolute;bottom:18px;left:50%;width:7px;height:7px;margin-left:-3px;border-radius:50%;background:var(--acc2)}
+.wk.c4{box-shadow:inset 0 -3px 0 var(--acc2)}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(200px + env(safe-area-inset-bottom));z-index:50;background:#232a3a;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+#toast.show{opacity:1}#toast.err{background:#3a1a20;border-color:#7a2a36}
+#monlog{height:230px;overflow-y:auto;background:#06080b;border:1px solid var(--line);border-radius:10px;padding:6px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;-webkit-user-select:text;user-select:text}
+#monlog .in{color:#7fe3b0}#monlog .out{color:#ffc66d}#monlog .sys{color:var(--mut)}
+.bigtime{font-size:30px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+.beat{display:inline-block;width:14px;height:14px;border-radius:50%;background:#2b3345;margin:0 4px}.beat.on{background:var(--acc)}
+.lbl{font-size:12px;color:var(--mut);margin:8px 0 4px;display:block}
+.pre{font:12px ui-monospace,Menlo,monospace;background:#06080b;border:1px solid var(--line);border-radius:8px;padding:8px;word-break:break-all;-webkit-user-select:text;user-select:text}
+.sm{font-size:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>FP-10 Organ Studio<small>MIDI · Organi · Sampler</small></h1>
+  <div id="stWrap"><span class="dot" id="stDot"></span><span id="stTxt">Non connesso</span></div>
+  <button class="pri" id="btnConnect">Connetti MIDI</button>
+</header>
+
+<div id="chordbar">
+  <div id="chMain" class="idle">Suona qualcosa…</div>
+  <div id="chName">Nota / accordo in tempo reale</div>
+  <div id="chNotes">&nbsp;</div>
+  <div id="chSide"><span id="pedal">SUSTAIN</span><div id="velBar"><div id="velFill"></div></div><span id="velTxt">vel —</span></div>
+  <div id="hist"></div>
+</div>
+
+<nav id="tabs">
+  <button data-tab="midi" class="on">MIDI</button>
+  <button data-tab="organ">Organo</button>
+  <button data-tab="sounds">Suoni</button>
+  <button data-tab="sampler">Sampler</button>
+  <button data-tab="fp">FP-10</button>
+  <button data-tab="rec">Registra</button>
+  <button data-tab="mon">Monitor</button>
+</nav>
+
+<main>
+<!-- ============ MIDI ============ -->
+<section class="panel on" id="p-midi">
+  <div id="midiErr"></div>
+  <div class="card">
+    <h3>Porte MIDI</h3>
+    <label class="lbl">Ingresso (Roland FP-10 → telefono)</label>
+    <select id="selIn"><option value="">— nessuno —</option></select>
+    <label class="lbl">Uscita (telefono → Roland FP-10)</label>
+    <select id="selOut"><option value="">— nessuno —</option></select>
+    <label class="lbl">Canale MIDI di uscita</label>
+    <select id="selCh"></select>
+    <button id="btnBle" style="width:100%;margin-top:10px;display:none">Bluetooth MIDI diretto (Web Bluetooth)</button>
+    <div class="grid2" style="margin-top:10px">
+      <button id="btnRefresh">Aggiorna elenco</button>
+      <button id="btnTestOut">Test nota (Do4)</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Opzioni</h3>
+    <div class="grid2">
+      <button class="tg on" id="tgAudio">Audio telefono: ON</button>
+      <button class="tg" id="tgSendTouch">Touch → FP-10: OFF</button>
+      <button class="tg on" id="tgFollow">Segui note: ON</button>
+      <button class="tg" id="tgPanic">Panic (tutte note off)</button>
+    </div>
+    <p class="note">Se il FP-10 suona già i suoi suoni interni e vuoi solo aggiungere organi sul telefono, lascia "Audio telefono" ON. Per sentire <b>solo</b> il telefono, spegni il Local Control dal pannello FP-10.</p>
+  </div>
+  <details id="guide">
+    <summary>Guida rapida connessione</summary>
+    <div class="in">
+      <div id="guideWarn"></div>
+      <ol>
+        <li><b>Android + Chrome</b> (consigliato): collega il FP-10 con un cavo USB (porta USB Computer del piano → adattatore OTG), consenti l'accesso USB, poi tocca "Connetti MIDI".</li>
+        <li><b>Bluetooth MIDI</b>: attiva il Bluetooth sul FP-10, associalo con un'app tipo "MIDI BLE Connect" (Android), poi riapri la pagina e tocca "Connetti MIDI".</li>
+        <li><b>iPhone / iPad</b>: Safari e Chrome su iOS <u>non supportano</u> né Web MIDI né Web Bluetooth. Servono browser dedicati dall'App Store:
+          <ul>
+            <li><b>MIDIWeb Browser</b> o <b>Web MIDI Browser</b>: supportano la Web MIDI. Tocca "Connetti MIDI"; per il Bluetooth, attiva il Bluetooth MIDI sul FP-10 e usa la finestra di associazione Bluetooth MIDI del browser.</li>
+            <li><b>Bluefy</b> (Web Bluetooth): usa il pulsante <b>"Bluetooth MIDI diretto"</b> qui sopra (modalità sperimentale, non richiede la Web MIDI).</li>
+            <li>Via cavo: adattatore USB-C/Lightning per fotocamera + cavo USB del piano; il browser deve esporre la porta (con MIDIWeb Browser o Web MIDI Browser).</li>
+          </ul>
+        </li>
+        <li><b>Il file va servito da un indirizzo https</b> (su iPhone non puoi aprire un file locale in questi browser): pubblica <code>index.html</code> gratis su GitHub Pages o Netlify Drop e apri quel link. Poi accetta i permessi (incluso SysEx, per i comandi Roland avanzati).</li>
+        <li><b>Audio su iPhone</b>: se non senti nulla, togli la modalità silenziosa (interruttore laterale) e alza il volume.</li>
+        <li>Chiudi altre app che usano il MIDI del piano (DAW, Roland Piano Partner) per evitare conflitti sulla porta.</li>
+      </ol>
+      <p class="note">Anche senza MIDI puoi toccare i tasti sullo schermo e usare tutti i suoni.</p>
+    </div>
+  </details>
+</section>
+
+<!-- ============ ORGANO ============ -->
+<section class="panel" id="p-organ">
+  <div class="card"><h3>Preset organi</h3><div id="presets"></div></div>
+  <div class="card">
+    <h3>Registri (drawbar) — trascina</h3>
+    <div id="drawbars"></div>
+    <div class="note" id="dbCode" style="text-align:center;margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h3>Effetti organo</h3>
+    <div class="grid2" style="margin-bottom:8px">
+      <button class="tg" id="tgLeslie">Leslie: OFF</button>
+      <button class="tg" id="tgFast">Velocità: Slow</button>
+      <button class="tg" id="tgPerc">Percussione: OFF</button>
+      <button class="tg" id="tgHarm">Armonica: 3ª</button>
+      <button class="tg" id="tgDecay" style="grid-column:1/3">Decay: veloce</button>
+    </div>
+    <label class="row"><span>Perc. livello</span><input type="range" id="percAmt" min="0" max="1" step="0.01"><b id="percAmt-v"></b></label>
+    <label class="row"><span>Key Click</span><input type="range" id="click" min="0" max="1" step="0.01"><b id="click-v"></b></label>
+    <label class="row"><span>Overdrive</span><input type="range" id="drive" min="0" max="1" step="0.01"><b id="drive-v"></b></label>
+    <label class="row"><span>Vibrato</span><input type="range" id="vib" min="0" max="1" step="0.01"><b id="vib-v"></b></label>
+    <label class="row"><span>Tremolo</span><input type="range" id="trem" min="0" max="1" step="0.01"><b id="trem-v"></b></label>
+    <label class="row"><span>Velocità vib/trem</span><input type="range" id="rate" min="0.5" max="10" step="0.1"><b id="rate-v"></b></label>
+    <label class="row"><span>Brillantezza</span><input type="range" id="tone" min="800" max="14000" step="50"><b id="tone-v"></b></label>
+    <label class="row"><span>Attacco</span><input type="range" id="atk" min="0.003" max="0.3" step="0.001"><b id="atk-v"></b></label>
+    <label class="row"><span>Rilascio</span><input type="range" id="rel" min="0.02" max="1.5" step="0.01"><b id="rel-v"></b></label>
+    <label class="lbl">Forma d'onda dei registri</label>
+    <select id="wave"><option value="sine">Sinusoide (tonewheel / canne)</option><option value="triangle">Triangolare</option><option value="square">Quadra (transistor)</option><option value="sawtooth">Dente di sega (reed)</option></select>
+  </div>
+</section>
+
+<!-- ============ SUONI ============ -->
+<section class="panel" id="p-sounds">
+  <div class="card">
+    <h3>Sorgente sonora</h3>
+    <div class="grid2" id="srcChips">
+      <button data-src="organ" class="on">Organo</button>
+      <button data-src="rhodes">Electric Piano / Rhodes</button>
+      <button data-src="pad">Warm Pad</button>
+      <button data-src="pluck">Synth Pluck</button>
+      <button data-src="bass">Sub Bass</button>
+      <button data-src="sampler">Sampler</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Mixer ed effetti</h3>
+    <label class="row"><span>Volume</span><input type="range" id="vol" min="0" max="1" step="0.01"><b id="vol-v"></b></label>
+    <label class="row"><span>Riverbero</span><input type="range" id="rev" min="0" max="1" step="0.01"><b id="rev-v"></b></label>
+    <label class="row"><span>Durata riverbero</span><input type="range" id="revLen" min="0.3" max="6" step="0.1"><b id="revLen-v"></b></label>
+    <label class="row"><span>Delay</span><input type="range" id="delMix" min="0" max="1" step="0.01"><b id="delMix-v"></b></label>
+    <label class="row"><span>Tempo delay</span><input type="range" id="delTime" min="0.05" max="1" step="0.01"><b id="delTime-v"></b></label>
+    <label class="row"><span>Feedback delay</span><input type="range" id="delFb" min="0" max="0.9" step="0.01"><b id="delFb-v"></b></label>
+  </div>
+</section>
+
+<!-- ============ SAMPLER ============ -->
+<section class="panel" id="p-sampler">
+  <div id="smpErr"></div>
+  <div class="card">
+    <h3>Modalità</h3>
+    <div class="grid2">
+      <button data-smode="pitch" class="on">Tastiera (pitch)</button>
+      <button data-smode="pad">Pad (per tasto)</button>
+    </div>
+    <div id="smpPitch">
+      <label class="lbl">Nota base del campione (suona al tasto scelto, il resto è trasposto)</label>
+      <select id="smpRoot"></select>
+    </div>
+    <div id="smpPad" style="display:none">
+      <label class="lbl">Primo tasto di destinazione (più file → tasti consecutivi)</label>
+      <select id="smpTarget"></select>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <button class="tg" id="tgLoop">Loop: OFF</button>
+      <button class="tg" id="tgOne">One-shot: OFF</button>
+    </div>
+    <label class="row"><span>Volume campione</span><input type="range" id="smpVol" min="0" max="1.5" step="0.01"><b id="smpVol-v"></b></label>
+  </div>
+  <div class="card">
+    <h3>Carica audio</h3>
+    <button class="pri" id="btnLoad" style="width:100%">Carica file (.wav .mp3 .ogg)</button>
+    <input type="file" id="fileIn" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac" multiple hidden>
+    <p class="note" id="smpInfo">Nessun campione caricato.</p>
+    <div id="smpList"></div>
+    <button id="btnClearSmp" style="width:100%;margin-top:8px">Rimuovi tutti i campioni</button>
+  </div>
+</section>
+
+<!-- ============ FP-10 ============ -->
+<section class="panel" id="p-fp">
+  <div class="warn">Questi comandi vanno alla porta di <b>uscita</b> selezionata nella scheda MIDI. Il FP-10 è un piano compatto: non tutte le funzioni sono controllabili via MIDI. Dove non è garantito te lo segnalo.</div>
+
+  <details open>
+    <summary>Timbro (Bank Select + Program Change)</summary>
+    <div class="in">
+      <div class="grid3">
+        <div><label class="lbl">Bank MSB (CC0)</label><input type="number" id="bankMsb" min="0" max="127" value="0" inputmode="numeric"></div>
+        <div><label class="lbl">Bank LSB (CC32)</label><input type="number" id="bankLsb" min="0" max="127" value="68" inputmode="numeric"></div>
+        <div><label class="lbl">Program (1-128)</label><input type="number" id="prog" min="1" max="128" value="1" inputmode="numeric"></div>
+      </div>
+      <div class="grid3" style="margin-top:8px">
+        <button id="progPrev">◀ Prog −1</button>
+        <button class="pri" id="progSend">Invia</button>
+        <button id="progNext">Prog +1 ▶</button>
+      </div>
+      <label class="lbl">Preset rapidi (salvati sul telefono)</label>
+      <div class="chips" id="progPresets"></div>
+      <button id="progSave" style="margin-top:8px;width:100%">Salva valori attuali come preset</button>
+      <p class="note">I numeri Bank/Program corretti per ogni timbro del FP-10 sono nella "Tone List" / "MIDI Implementation" ufficiale Roland. Il preset iniziale (Bank 0/68, Prog 1) è un valore tipico Roland per il piano principale: <b>verificalo sul tuo strumento</b>. Aggiungi i tuoi preset una volta trovati i valori giusti.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Metronomo e tempo</summary>
+    <div class="in">
+      <div class="row"><span>BPM</span><input type="range" id="bpm" min="30" max="240" step="1"><b id="bpm-v"></b></div>
+      <div class="grid2">
+        <div><label class="lbl">Battiti</label><select id="tsN"></select></div>
+        <div><label class="lbl">Unità</label><select id="tsD"><option>2</option><option selected>4</option><option>8</option></select></div>
+      </div>
+      <div style="text-align:center;margin:10px 0" id="beats"></div>
+      <button class="pri" id="metBtn" style="width:100%">▶ Avvia metronomo (telefono)</button>
+      <p class="note">Il metronomo qui sopra gira sul telefono ed è affidabile. Il metronomo <b>interno</b> del FP-10 non ha (da quanto risulta dalla documentazione pubblica) un comando MIDI standard per BPM/tempo: si regola dai tasti del piano. Qui sotto trovi prove sperimentali:</p>
+      <div class="grid2">
+        <button id="midiStart">MIDI Start (FA)</button>
+        <button id="midiStop">MIDI Stop (FC)</button>
+        <button class="tg" id="tgClock" style="grid-column:1/3">MIDI Clock al BPM: OFF</button>
+      </div>
+      <p class="note">Start/Stop/Clock sono messaggi Realtime standard: se il FP-10 li ignora, non succederà nulla. Per comandi specifici usa il SysEx avanzato (serve l'indirizzo dalla documentazione Roland).</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Controlli utili</summary>
+    <div class="in">
+      <label class="row"><span>Master Volume FP-10</span><input type="range" id="mvol" min="0" max="1" step="0.01" value="0.8"><b id="mvol-v">80%</b></label>
+      <p class="note">Usa il messaggio SysEx universale "Master Volume" (richiede il permesso SysEx; supporto da verificare sul FP-10).</p>
+      <div class="grid2">
+        <button id="localOn">Local Control ON</button>
+        <button id="localOff">Local Control OFF</button>
+        <button id="allOff">All Notes Off</button>
+        <button id="resetCtl">Reset controller</button>
+      </div>
+      <p class="note">Local Control OFF: il FP-10 non suona i suoi timbri dalla tastiera (se supportato dal comando), così senti solo il telefono. Se non cambia nulla, usa l'impostazione dal pannello del piano.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>SysEx Roland avanzato</summary>
+    <div class="in">
+      <div class="warn">Solo per utenti esperti. Devi ricavare Model ID e indirizzi dal documento "MIDI Implementation" del FP-10. Qui non invento valori.</div>
+      <div class="grid2">
+        <div><label class="lbl">Device ID (hex)</label><input type="text" id="sxDev" value="10"></div>
+        <div><label class="lbl">Model ID (hex, byte)</label><input type="text" id="sxModel" placeholder="es. 00 00 00 00 00"></div>
+        <div><label class="lbl">Comando (12 = DT1)</label><input type="text" id="sxCmd" value="12"></div>
+        <div><label class="lbl">Indirizzo (hex)</label><input type="text" id="sxAddr" placeholder="es. 01 00 00 00"></div>
+      </div>
+      <label class="lbl">Dati (hex)</label><input type="text" id="sxData" placeholder="es. 01">
+      <div class="pre" id="sxPrev" style="margin:8px 0">—</div>
+      <div class="grid2"><button id="sxBuild">Calcola checksum</button><button class="pri" id="sxSend">Invia SysEx</button></div>
+      <label class="lbl">Messaggio MIDI raw (hex, anche SysEx completo)</label>
+      <input type="text" id="rawHex" placeholder="es. B0 7B 00">
+      <button id="rawSend" style="width:100%;margin-top:8px">Invia raw</button>
+    </div>
+  </details>
+</section>
+
+<!-- ============ REGISTRA ============ -->
+<section class="panel" id="p-rec">
+  <div class="card">
+    <h3>Registratore MIDI</h3>
+    <div class="bigtime" id="recTime">00:00.0</div>
+    <div class="note" id="recInfo" style="text-align:center">Nessuna registrazione.</div>
+    <div class="grid2" style="margin-top:10px">
+      <button class="rec" id="recBtn">● Rec</button>
+      <button id="recStop" disabled>■ Stop</button>
+      <button id="recPlay" disabled>▶ Play</button>
+      <button class="pri" id="recDl" disabled>⬇ Scarica .MID</button>
+    </div>
+    <button id="recShare" style="width:100%;margin-top:8px;display:none">Condividi / salva file…</button>
+    <div class="grid2" style="margin-top:10px">
+      <button class="tg" id="tgPlaySend">Play → FP-10: OFF</button>
+      <button id="recClear" disabled>Cancella</button>
+    </div>
+    <p class="note">Registra note, velocity, durate e pedale Sustain (CC64) sia dal piano sia dai tasti touch. Il file usa il BPM e la misura impostati nella scheda FP-10 (attualmente <b id="recBpm"></b> BPM).</p>
+  </div>
+</section>
+
+<!-- ============ MONITOR ============ -->
+<section class="panel" id="p-mon">
+  <details open>
+    <summary>Console MIDI (IN / OUT)</summary>
+    <div class="in">
+      <div id="monlog"></div>
+      <div class="grid3" style="margin-top:8px">
+        <button id="monPause">Pausa</button>
+        <button id="monClear">Pulisci</button>
+        <button class="tg on" id="monSys">Realtime: nascosto</button>
+      </div>
+    </div>
+  </details>
+</section>
+</main>
+
+<div id="toast"></div>
+
+<div id="kbarea">
+  <div id="ovrow"><div id="ov"><div id="ovwin"></div></div><button id="kbmode">✋ Suona</button></div>
+  <div id="octs"></div>
+  <div id="kbscroll" class="play"><div id="kb"></div></div>
+</div>
+</div>
+
+<script>
+'use strict';
+/* ===================== Utilità ===================== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const noteName=n=>NN[n%12]+(Math.floor(n/12)-1);
+const mtof=n=>440*Math.pow(2,(n-69)/12);
+const hexs=d=>[...d].map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const isBlack=n=>[1,3,6,8,10].includes(n%12);
+let toastT=null;
+function toast(msg,err){const t=$('#toast');t.textContent=msg;t.className='show'+(err?' err':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='',err?4500:2500);}
+function showErr(id,msg){$(id).innerHTML=msg?'<div class="err">'+msg+'</div>':'';}
+
+/* ===================== Stato ===================== */
+const S={
+  midi:null,inp:null,out:null,sysex:false,ch:0,
+  audioOn:true,sendTouch:false,sendPlay:false,follow:true,kbMode:'play',
+  source:'organ',vol:.8,rev:.2,revLen:2,delMix:0,delTime:.32,delFb:.35,
+  down:new Set(),sust:new Set(),vel:{},pedal:false,bpm:100,ts:{n:4,d:4},
+  preset:'b3jazz',
+  org:{d:[8,8,8,0,0,0,0,0,0],wave:'sine',perc:{on:false,h:3,amt:.6,slow:false},click:.3,drive:0,leslie:false,fast:false,vib:0,trem:0,rate:6,tone:12000,atk:.005,rel:.04},
+  smp:{mode:'pitch',root:60,loop:false,one:false,base:null,name:'',map:new Map(),target:60,vol:.9}
+};
+const syncs=[];
+function rng(id,get,set,fmt){fmt=fmt||(v=>v.toFixed(2));const el=$('#'+id),lb=$('#'+id+'-v');
+  const sync=()=>{el.value=get();if(lb)lb.textContent=fmt(+el.value);};
+  el.addEventListener('input',()=>{const v=+el.value;set(v);if(lb)lb.textContent=fmt(v);});
+  syncs.push(sync);sync();}
+function tgl(id,get,set,label){const el=$(id);const sync=()=>{const on=get();el.classList.toggle('on',on);el.textContent=label(on);};
+  el.addEventListener('click',()=>{set(!get());sync();});syncs.push(sync);sync();}
+const syncAll=()=>syncs.forEach(f=>f());
+
+/* ===================== Audio ===================== */
+const A={};
+const FOOT=[0.5,1.5,1,2,3,4,5,6,8];
+const dbGain=l=>l<=0?0:Math.pow(10,-(8-l)*3/20);
+function makeDriveCurve(k){const n=1024,c=new Float32Array(n);k=k*60;for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=((3+k)*x*20*Math.PI/180)/(Math.PI+k*Math.abs(x));}return c;}
+function makeIR(sec){const c=A.ctx,sr=c.sampleRate,len=Math.max(1,Math.floor(sr*sec)),b=c.createBuffer(2,len,sr);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const e=Math.pow(1-i/len,2.4);lp+=((Math.random()*2-1)-lp)*(0.25+0.75*(1-i/len));d[i]=lp*e*1.6;}}return b;}
+function initAudio(){
+  if(A.ctx){if(A.ctx.state!=='running')A.ctx.resume();return true;}
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){showErr('#midiErr','Web Audio API non supportata da questo browser: impossibile generare suoni sul telefono.');return false;}
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){} // iOS: suona anche con tasto silenzioso
+  const c=A.ctx=new AC({latencyHint:'interactive'});
+  A.master=c.createGain();A.comp=c.createDynamicsCompressor();
+  A.comp.threshold.value=-16;A.comp.knee.value=20;A.comp.ratio.value=5;A.comp.attack.value=.004;A.comp.release.value=.2;
+  A.master.connect(A.comp);A.comp.connect(c.destination);
+  A.mix=c.createGain();A.mix.connect(A.master);
+  A.revSend=c.createGain();A.conv=c.createConvolver();A.revWet=c.createGain();
+  A.mix.connect(A.revSend);A.revSend.connect(A.conv);A.conv.connect(A.revWet);A.revWet.connect(A.master);
+  A.delSend=c.createGain();A.delay=c.createDelay(2);A.delFb=c.createGain();A.delLp=c.createBiquadFilter();A.delLp.type='lowpass';A.delLp.frequency.value=3200;
+  A.mix.connect(A.delSend);A.delSend.connect(A.delay);A.delay.connect(A.delLp);A.delLp.connect(A.delFb);A.delFb.connect(A.delay);A.delLp.connect(A.master);
+  // catena organo
+  A.organBus=c.createGain();A.hp=c.createBiquadFilter();A.hp.type='highpass';A.hp.frequency.value=25;
+  A.lp=c.createBiquadFilter();A.lp.type='lowpass';A.lp.frequency.value=12000;
+  A.pre=c.createGain();A.shaper=c.createWaveShaper();A.shaper.oversample='2x';A.post=c.createGain();
+  A.trem=c.createGain();A.rotD=c.createDelay(.05);A.rotD.delayTime.value=.003;A.rotA=c.createGain();A.pan=c.createStereoPanner?c.createStereoPanner():null;A.organOut=c.createGain();
+  A.organBus.connect(A.hp);A.hp.connect(A.lp);A.form=c.createBiquadFilter();A.form.type='peaking';A.form.Q.value=1.1;A.form.frequency.value=1500;A.form.gain.value=0;A.lp.connect(A.form);A.form.connect(A.pre);A.pre.connect(A.shaper);A.shaper.connect(A.post);A.post.connect(A.trem);A.trem.connect(A.rotD);A.rotD.connect(A.rotA);
+  if(A.pan){A.rotA.connect(A.pan);A.pan.connect(A.organOut);}else A.rotA.connect(A.organOut);
+  A.organOut.connect(A.mix);
+  A.otherBus=c.createGain();A.otherBus.connect(A.mix);
+  // LFO
+  A.vibLfo=c.createOscillator();A.vibDepth=c.createGain();A.vibLfo.connect(A.vibDepth);A.vibLfo.start();
+  A.tremLfo=c.createOscillator();A.tremDepth=c.createGain();A.tremLfo.connect(A.tremDepth);A.tremDepth.connect(A.trem.gain);A.tremLfo.start();
+  A.rotLfo=c.createOscillator();A.rotLfo.frequency.value=.8;A.rotDDepth=c.createGain();A.rotADepth=c.createGain();A.rotPDepth=c.createGain();
+  A.rotLfo.connect(A.rotDDepth);A.rotDDepth.connect(A.rotD.delayTime);A.rotLfo.connect(A.rotADepth);A.rotADepth.connect(A.rotA.gain);A.rotA.gain.value=.85;
+  if(A.pan){A.rotLfo.connect(A.rotPDepth);A.rotPDepth.connect(A.pan.pan);}A.rotLfo.start();
+  // rumore per key click
+  const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;A.noise=nb;
+  // click metronomo
+  A.metGain=c.createGain();A.metGain.gain.value=.5;A.metGain.connect(c.destination);
+  A.irLen=0;applyFX();applyOrgan();rebuildIR(true);
+  // sblocco iOS
+  try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0);}catch(e){}
+  c.onstatechange=()=>{if(c.state==='suspended'||c.state==='interrupted')c.resume().catch(()=>{});};
+  return true;
+}
+let irTimer=null;
+function rebuildIR(now){if(!A.ctx)return;clearTimeout(irTimer);const go=()=>{A.conv.buffer=makeIR(S.revLen);};if(now)go();else irTimer=setTimeout(go,250);}
+function applyFX(){if(!A.ctx)return;const t=A.ctx.currentTime;
+  A.master.gain.setTargetAtTime(S.vol,t,.02);A.revSend.gain.setTargetAtTime(S.rev*1.2,t,.02);
+  A.delSend.gain.setTargetAtTime(S.delMix,t,.02);A.delay.delayTime.setTargetAtTime(S.delTime,t,.05);A.delFb.gain.setTargetAtTime(S.delFb,t,.02);}
+function applyOrgan(){if(!A.ctx)return;const o=S.org,t=A.ctx.currentTime;
+  A.lp.frequency.setTargetAtTime(o.tone,t,.02);A.form.frequency.setTargetAtTime(o.formF||1500,t,.02);A.form.gain.setTargetAtTime(o.formG||0,t,.02);
+  A.pre.gain.setTargetAtTime(1+o.drive*5,t,.02);A.post.gain.setTargetAtTime(1/(1+o.drive*2.2),t,.02);
+  A.shaper.curve=o.drive>0.005?makeDriveCurve(o.drive):null;
+  A.vibLfo.frequency.setTargetAtTime(o.rate,t,.05);A.tremLfo.frequency.setTargetAtTime(o.rate,t,.05);
+  A.vibDepth.gain.setTargetAtTime(o.vib*40,t,.05);
+  A.trem.gain.setTargetAtTime(1-o.trem*.35,t,.05);A.tremDepth.gain.setTargetAtTime(o.trem*.35,t,.05);
+  const on=o.leslie;
+  A.rotLfo.frequency.setTargetAtTime(o.fast?6.7:.8,t,o.fast?.9:1.6);
+  A.rotDDepth.gain.setTargetAtTime(on?(o.fast?.0011:.0007):0,t,.3);
+  A.rotADepth.gain.setTargetAtTime(on?(o.fast?.22:.15):0,t,.3);
+  A.rotPDepth.gain.setTargetAtTime(on?.55:0,t,.3);
+  for(const v of organVoices)v.setDraw();
+}
+
+/* ---------- Voci ---------- */
+const V=new Map(), organVoices=new Set();
+/* Registri a canne con spettro armonico proprio, rottura (break-back) dei registri acuti e attacco "parlato" */
+const WAVES={};
+function getWave(k){if(WAVES[k])return WAVES[k];
+  const sp={principal:[1,.75,.5,.38,.25,.2,.12,.09,.06,.04,.03,.02],flute:[1,.18,.06,.03,.01],
+    string:[1,.9,.8,.7,.6,.5,.42,.35,.3,.25,.2,.17,.14,.12,.1],reed:[1,.9,.85,.8,.7,.65,.55,.5,.45,.4,.35,.3,.25,.2,.18,.15]}[k]||[1];
+  const re=new Float32Array(sp.length+1),im=new Float32Array(sp.length+1);sp.forEach((a,i)=>im[i+1]=a);
+  return WAVES[k]=A.ctx.createPeriodicWave(re,im);}
+function rankVoice(n,vel,t){
+  const c=A.ctx,o=S.org,f=mtof(n);
+  const out=c.createGain();out.gain.value=0;out.connect(A.organBus);
+  const peak=.8*(.75+.25*vel/127),atk=Math.max(.003,o.atk);
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(peak,t+atk);
+  const oscs=[],tot=o.ranks.reduce((a,r)=>a+r[1],0),k=.55/Math.sqrt(Math.max(1,tot));
+  o.ranks.forEach((r,i)=>{
+    let fr=f*r[0];if(r[0]>=4)while(fr>4400)fr/=2;           // rottura: le file acute ripiegano all'ottava inferiore
+    if(fr>14000||fr<16)return;
+    const osc=c.createOscillator();osc.setPeriodicWave(getWave(r[2]||'principal'));osc.frequency.value=fr;
+    const dr=(Math.random()*2-1)*(o.drift||0)+(r[3]||0);
+    osc.detune.setValueAtTime(dr+16,t);osc.detune.setTargetAtTime(dr,t,.035);   // la canna "parte" leggermente crescente
+    const g=c.createGain(),d=i*.004;g.gain.setValueAtTime(0,t);g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(r[1]*k,t+d+atk*1.3);
+    osc.connect(g);g.connect(out);A.vibDepth.connect(osc.detune);osc.start(t);oscs.push(osc);});
+  if(o.click>0){const s=c.createBufferSource();s.buffer=A.noise;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.min(6000,f*3+1200);bp.Q.value=.9;
+    const cg=c.createGain(),cl=o.chiffLen||.05;cg.gain.setValueAtTime(o.click*.5,t);cg.gain.exponentialRampToValueAtTime(.0001,t+cl);s.connect(bp);bp.connect(cg);cg.connect(A.organBus);s.start(t,Math.random()*.9,cl+.02);}
+  const voice={setDraw(){},
+    release(tt){const rel=Math.max(.02,S.org.rel);out.gain.cancelScheduledValues(tt);out.gain.setTargetAtTime(0,tt,rel/4);oscs.forEach(x=>{try{x.stop(tt+rel*2.4+.05);}catch(e){}});}};
+  organVoices.add(voice);
+  const last=oscs[oscs.length-1];
+  if(last)last.onended=()=>{organVoices.delete(voice);oscs.forEach(x=>{try{A.vibDepth.disconnect(x.detune);}catch(e){}});try{out.disconnect();}catch(e){}};
+  return voice;
+}
+function organVoice(n,vel,t){
+  if(S.org.ranks)return rankVoice(n,vel,t);
+  const c=A.ctx,o=S.org,f=mtof(n);
+  const out=c.createGain();out.gain.value=0;out.connect(A.organBus);
+  const peak=.8*(.75+.25*vel/127),atk=Math.max(.003,o.atk);
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(peak,t+atk);
+  const gs=[],oscs=[];
+  for(let i=0;i<9;i++){const fr=f*FOOT[i];if(fr>14000){gs.push(null);continue;}
+    const osc=c.createOscillator();osc.type=o.wave;osc.frequency.value=fr;osc.detune.value=(Math.random()*2-1)*(o.drift||0);const g=c.createGain();g.gain.value=0;
+    osc.connect(g);g.connect(out);A.vibDepth.connect(osc.detune);osc.start(t);gs.push(g);oscs.push(osc);
+    if(o.celeste>0&&(i===2||i===3)){const e=c.createOscillator();e.type=o.wave;e.frequency.value=fr;e.detune.value=o.celeste;e.connect(g);A.vibDepth.connect(e.detune);e.start(t);oscs.push(e);}}
+  let pg=null;
+  if(o.perc.on){const po=c.createOscillator();po.type='sine';po.frequency.value=f*(o.perc.h===2?2:3);pg=c.createGain();
+    pg.gain.setValueAtTime(o.perc.amt*.7,t);pg.gain.setTargetAtTime(0,t+.002,o.perc.slow?.4:.13);po.connect(pg);pg.connect(out);po.start(t);oscs.push(po);}
+  if(o.click>0){const s=c.createBufferSource();s.buffer=A.noise;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.min(6000,f*4+1500);bp.Q.value=1.1;
+    const cg=c.createGain();cg.gain.setValueAtTime(o.click*.6,t);const cl=o.chiffLen||.018;cg.gain.exponentialRampToValueAtTime(.0001,t+cl);s.connect(bp);bp.connect(cg);cg.connect(A.organBus);s.start(t,Math.random()*.9,cl+.02);}
+  const voice={
+    setDraw(){const gv=S.org.d.map(dbGain);const sum=gv.reduce((a,b)=>a+b,0);const k=.5/Math.sqrt(Math.max(1,sum));const tt=c.currentTime;
+      gs.forEach((g,i)=>{if(g)g.gain.setTargetAtTime(gv[i]*k,tt,.01);});},
+    release(tt){const rel=Math.max(.02,S.org.rel);out.gain.cancelScheduledValues(tt);out.gain.setTargetAtTime(0,tt,rel/4);
+      oscs.forEach(x=>{try{x.stop(tt+rel*2.4+.05);}catch(e){}});}
+  };
+  voice.setDraw();organVoices.add(voice);
+  const last=oscs[oscs.length-1];
+  if(last)last.onended=()=>{organVoices.delete(voice);oscs.forEach(x=>{try{A.vibDepth.disconnect(x.detune);}catch(e){}});try{out.disconnect();}catch(e){}};
+  return voice;
+}
+function rhodesVoice(n,vel,t){
+  const c=A.ctx,f=mtof(n),v=vel/127,out=c.createGain();out.connect(A.otherBus);
+  const car=c.createOscillator(),mod=c.createOscillator(),mg=c.createGain(),bell=c.createOscillator(),bg=c.createGain();
+  car.frequency.value=f;mod.frequency.value=f;
+  const idx=f*(.5+1.8*v)*Math.max(.25,1-(n-40)/90);
+  mg.gain.setValueAtTime(idx,t);mg.gain.setTargetAtTime(idx*.12,t,.5);mod.connect(mg);mg.connect(car.frequency);
+  bell.frequency.value=f*7;bg.gain.setValueAtTime(.05*v,t);bg.gain.setTargetAtTime(0,t,.04);bell.connect(bg);bg.connect(out);car.connect(out);
+  const peak=.6*(.4+.6*v);out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(peak,t+.004);out.gain.setTargetAtTime(peak*.3,t+.004,1.8);
+  [car,mod,bell].forEach(x=>x.start(t));
+  car.onended=()=>{try{out.disconnect();}catch(e){}};
+  return {release(tt){out.gain.cancelScheduledValues(tt);out.gain.setTargetAtTime(0,tt,.12);[car,mod,bell].forEach(x=>{try{x.stop(tt+.9);}catch(e){}});}};
+}
+function padVoice(n,vel,t){
+  const c=A.ctx,f=mtof(n),v=vel/127,out=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.Q.value=1.2;
+  fl.frequency.setValueAtTime(500+v*600,t);fl.frequency.setTargetAtTime(2200,t,.9);fl.connect(out);out.connect(A.otherBus);
+  const os=[-10,0,10].map(d=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=d;const g=c.createGain();g.gain.value=.33;o.connect(g);g.connect(fl);o.start(t);return o;});
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.3*(.5+.5*v),t+.55);
+  os[0].onended=()=>{try{out.disconnect();}catch(e){}};
+  return {release(tt){out.gain.cancelScheduledValues(tt);out.gain.setTargetAtTime(0,tt,.45);os.forEach(o=>{try{o.stop(tt+3);}catch(e){}});}};
+}
+function pluckVoice(n,vel,t){
+  const c=A.ctx,f=mtof(n),v=vel/127,out=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.Q.value=5;
+  fl.frequency.setValueAtTime(1500+v*5500,t);fl.frequency.setTargetAtTime(260,t,.11);fl.connect(out);out.connect(A.otherBus);
+  const o1=c.createOscillator();o1.type='sawtooth';o1.frequency.value=f;const o2=c.createOscillator();o2.type='square';o2.frequency.value=f*1.004;const g2=c.createGain();g2.gain.value=.5;
+  o1.connect(fl);o2.connect(g2);g2.connect(fl);o1.start(t);o2.start(t);
+  const peak=.5*(.4+.6*v);out.gain.setValueAtTime(peak,t);out.gain.setTargetAtTime(peak*.05,t,.3);
+  o1.onended=()=>{try{out.disconnect();}catch(e){}};
+  return {release(tt){out.gain.cancelScheduledValues(tt);out.gain.setTargetAtTime(0,tt,.08);[o1,o2].forEach(o=>{try{o.stop(tt+.6);}catch(e){}});}};
+}
+function bassVoice(n,vel,t){
+  const c=A.ctx;let f=mtof(n-12);while(f<32)f*=2;const v=vel/127,out=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=420;fl.connect(out);out.connect(A.otherBus);
+  const o1=c.createOscillator();o1.type='sine';o1.frequency.value=f;const o2=c.createOscillator();o2.type='triangle';o2.frequency.value=f*2;const g2=c.createGain();g2.gain.value=.25;
+  o1.connect(out);o2.connect(g2);g2.connect(fl);o1.start(t);o2.start(t);
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.7*(.55+.45*v),t+.012);
+  o1.onended=()=>{try{out.disconnect();}catch(e){}};
+  return {release(tt){out.gain.cancelScheduledValues(tt);out.gain.setTargetAtTime(0,tt,.06);[o1,o2].forEach(o=>{try{o.stop(tt+.5);}catch(e){}});}};
+}
+function sampVoice(n,vel,t){
+  const c=A.ctx,sm=S.smp;let buf=null,rate=1;
+  if(sm.mode==='pitch'){buf=sm.base;rate=Math.pow(2,(n-sm.root)/12);}else{const e=sm.map.get(n);buf=e&&e.buf;}
+  if(!buf)return null;
+  const src=c.createBufferSource();src.buffer=buf;src.playbackRate.value=rate;src.loop=sm.loop;
+  const out=c.createGain();out.gain.value=sm.vol*(.3+.7*vel/127);src.connect(out);out.connect(A.otherBus);src.start(t);
+  src.onended=()=>{try{out.disconnect();}catch(e){}};
+  return {release(tt){if(sm.one&&!sm.loop)return;out.gain.cancelScheduledValues(tt);out.gain.setTargetAtTime(0,tt,.05);try{src.stop(tt+.4);}catch(e){}}};
+}
+function startVoice(n,vel){
+  const t=A.ctx.currentTime;
+  switch(S.source){case'organ':return organVoice(n,vel,t);case'rhodes':return rhodesVoice(n,vel,t);case'pad':return padVoice(n,vel,t);
+    case'pluck':return pluckVoice(n,vel,t);case'bass':return bassVoice(n,vel,t);case'sampler':return sampVoice(n,vel,t);}
+}
+function releaseVoice(n){const v=V.get(n);if(v){try{v.release(A.ctx.currentTime);}catch(e){}V.delete(n);}}
+function stopAllVoices(){for(const n of [...V.keys()])releaseVoice(n);}
+
+/* ===================== Note / pedale ===================== */
+const keyEls={},miniEls={};
+function paintKey(n){
+  const el=keyEls[n],mk=miniEls[n];if(!el)return;
+  if(S.down.has(n)){const v=S.vel[n]||90;el.style.background='hsl('+(48-v/127*44)+',95%,'+(62-v/127*12)+'%)';el.style.borderColor='#ff9a1f';mk&&mk.classList.add('on');}
+  else if(S.sust.has(n)){el.style.background='hsl(198,75%,58%)';el.style.borderColor='#2aa7d4';mk&&mk.classList.add('on');}
+  else{el.style.background='';el.style.borderColor='';mk&&mk.classList.remove('on');}
+}
+const R={rec:false,t0:0,ev:[],tid:null,playing:false,timers:[],playNotes:new Set(),hasTake:false};
+let warnedAudio=false;
+function noteOn(n,vel,src){
+  if(n<21||n>108)return;vel=clamp(vel|0,1,127);
+  if(S.audioOn&&initAudio()){
+    if(A.ctx.state!=='running'&&!warnedAudio&&src==='midi'){warnedAudio=true;toast('Tocca lo schermo una volta per attivare l\'audio',true);}
+    if(V.has(n))releaseVoice(n);
+    if(V.size>=40)releaseVoice(V.keys().next().value);
+    const v=startVoice(n,vel);if(v)V.set(n,v);
+  }
+  S.sust.delete(n);S.down.add(n);S.vel[n]=vel;paintKey(n);
+  if(src==='play')R.playNotes.add(n);
+  if(R.rec&&src!=='play')recEv('on',n,vel);
+  if((src==='touch'&&S.sendTouch)||(src==='play'&&S.sendPlay))sendMIDI([0x90|S.ch,n,vel],true);
+  if(src==='midi'&&S.follow)ensureVisible(n);
+  $('#velFill').style.width=(vel/127*100)+'%';$('#velTxt').textContent='vel '+vel;
+  scheduleChord();
+}
+function noteOff(n,src){
+  if(!S.down.has(n))return;
+  S.down.delete(n);
+  if(S.pedal){S.sust.add(n);}else if(A.ctx){releaseVoice(n);}
+  paintKey(n);
+  if(R.rec&&src!=='play')recEv('off',n,0);
+  if((src==='touch'&&S.sendTouch)||(src==='play'&&S.sendPlay))sendMIDI([0x80|S.ch,n,0],true);
+  scheduleChord();
+}
+function setPedal(val,src){
+  const on=val>=64;if(on===S.pedal)return;S.pedal=on;$('#pedal').classList.toggle('on',on);
+  if(!on){const arr=[...S.sust];S.sust.clear();arr.forEach(n=>{if(A.ctx)releaseVoice(n);paintKey(n);});scheduleChord();}
+  if(R.rec&&src!=='play')recEv('cc64',64,val);
+  if(src==='play'&&S.sendPlay)sendMIDI([0xB0|S.ch,64,val],true);
+}
+function allNotesOff(){
+  [...S.down,...S.sust].forEach(n=>{S.down.delete(n);S.sust.delete(n);paintKey(n);});
+  S.pedal=false;$('#pedal').classList.remove('on');if(A.ctx)stopAllVoices();scheduleChord();
+}
+
+/* ===================== Accordi ===================== */
+const ROOT=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const ROOT_IT=['Do','Re♭','Re','Mi♭','Mi','Fa','Fa#','Sol','La♭','La','Si♭','Si'];
+const NOTE_IT=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+const TPL=[
+ [[0,4,7],'','maggiore'],[[0,3,7],'m','minore'],[[0,3,6],'dim','diminuito'],[[0,4,8],'aug','aumentato'],
+ [[0,2,7],'sus2','sus2'],[[0,5,7],'sus4','sus4'],
+ [[0,4,7,10],'7','settima di dominante'],[[0,4,7,11],'maj7','settima maggiore'],[[0,3,7,10],'m7','minore settima'],
+ [[0,3,7,11],'m(maj7)','minore, settima maggiore'],[[0,3,6,9],'dim7','diminuito settima'],[[0,3,6,10],'m7b5','semidiminuito'],
+ [[0,5,7,10],'7sus4','settima sus4'],[[0,4,8,10],'7#5','settima aumentata'],
+ [[0,4,7,9],'6','maggiore sesta'],[[0,3,7,9],'m6','minore sesta'],
+ [[0,2,4,7],'add9','maggiore add9'],[[0,2,3,7],'madd9','minore add9'],
+ [[0,2,4,7,10],'9','nona di dominante'],[[0,2,4,7,11],'maj9','nona maggiore'],[[0,2,3,7,10],'m9','minore nona'],
+ [[0,1,4,7,10],'7b9','settima b9'],[[0,3,10],'m7','minore settima (senza 5ª)'],[[0,4,10],'7','settima di dominante (senza 5ª)'],[[0,4,11],'maj7','settima maggiore (senza 5ª)'],
+ [[0,7],'5','power chord (quinta)']
+];
+const INTV=['unisono','2ª minore','2ª maggiore','3ª minore','3ª maggiore','4ª giusta','tritono','5ª giusta','6ª minore','6ª maggiore','7ª minore','7ª maggiore'];
+function analyze(notes){
+  if(!notes.length)return null;
+  const bass=notes[0],bpc=bass%12,list=notes.map(noteName);
+  if(notes.length===1)return {sym:noteName(bass),name:NOTE_IT[bpc]+(Math.floor(bass/12)-1)+' · nota singola',list};
+  const pcs=[...new Set(notes.map(n=>n%12))];
+  if(pcs.length===1)return {sym:ROOT[pcs[0]],name:NOTE_IT[pcs[0]]+' · ottava',list};
+  let best=null;
+  for(const r of pcs){const iv=[...new Set(pcs.map(p=>(p-r+12)%12))].sort((a,b)=>a-b).join(',');
+    for(let i=0;i<TPL.length;i++){if(TPL[i][0].join(',')===iv){const sc=(r===bpc?100:0)-i;if(!best||sc>best.sc)best={sc,r,t:TPL[i]};}}}
+  if(best){let sym=ROOT[best.r]+best.t[1],name=ROOT_IT[best.r]+' '+best.t[2];
+    if(best.r!==bpc){sym+='/'+ROOT[bpc];name+=' (basso '+NOTE_IT[bpc]+')';}
+    return {sym,name,list};}
+  if(pcs.length===2){const d=notes[notes.length-1]-notes[0];return {sym:list.join(' + '),name:'Intervallo: '+INTV[d%12]+(d>12?' (+ ottava)':''),list};}
+  return {sym:'?',name:'Accordo non riconosciuto',list};
+}
+let chT=null,lastSym='',hist=[];
+function scheduleChord(){clearTimeout(chT);chT=setTimeout(updateChord,70);}
+function updateChord(){
+  const notes=[...new Set([...S.down,...S.sust])].sort((a,b)=>a-b),r=analyze(notes);
+  const m=$('#chMain');
+  if(!r){m.classList.add('idle');return;}
+  m.classList.remove('idle');m.textContent=r.sym;$('#chName').textContent=r.name;$('#chNotes').textContent=r.list.join(' · ');
+  if(r.sym!==lastSym&&r.sym!=='?'){lastSym=r.sym;hist.unshift(r.sym);hist=hist.slice(0,10);
+    $('#hist').innerHTML=hist.map(h=>'<span>'+h.replace(/</g,'&lt;')+'</span>').join('');}
+}
+
+/* ===================== Tastiera ===================== */
+(function buildKeyboard(){
+  const kb=$('#kb'),ov=$('#ov');let wi=0;
+  for(let n=21;n<=108;n++){
+    const el=document.createElement('div');el.dataset.n=n;
+    const mk=document.createElement('div');
+    if(!isBlack(n)){
+      el.className='key wk'+(n===60?' c4':'');el.style.left='calc('+wi+' * var(--wk))';
+      if(n%12===0)el.textContent=noteName(n);
+      mk.className='mk';mk.style.left=(wi/52*100)+'%';mk.style.width=(100/52)+'%';wi++;
+    }else{
+      el.className='key bk';el.style.left='calc('+wi+' * var(--wk) - var(--wk) * .31)';
+      mk.className='mk b';mk.style.left=((wi-.31)/52*100)+'%';mk.style.width=(.62/52*100)+'%';
+    }
+    kb.appendChild(el);ov.appendChild(mk);keyEls[n]=el;miniEls[n]=mk;
+  }
+  // chip ottave
+  const oc=$('#octs');
+  [['A0',21],['C1',24],['C2',36],['C3',48],['C4',60],['C5',72],['C6',84],['C7',96],['C8',108]].forEach(([l,n])=>{
+    const b=document.createElement('button');b.textContent=l+(n===60?' ◆':'');b.onclick=()=>scrollToNote(n);oc.appendChild(b);});
+  const sc=$('#kbscroll');
+  sc.addEventListener('scroll',updWin,{passive:true});window.addEventListener('resize',updWin);
+  const ovdrag=e=>{const r=ov.getBoundingClientRect();const x=clamp((e.clientX-r.left)/r.width,0,1);sc.scrollLeft=x*sc.scrollWidth-sc.clientWidth/2;};
+  ov.addEventListener('pointerdown',e=>{ov.setPointerCapture(e.pointerId);ovdrag(e);});
+  ov.addEventListener('pointermove',e=>{if(ov.hasPointerCapture(e.pointerId))ovdrag(e);});
+  // tocco sui tasti
+  const touchMap=new Map();
+  const keyAt=(x,y)=>{const e=document.elementFromPoint(x,y);const k=e&&e.closest&&e.closest('.key');return k?+k.dataset.n:null;};
+  const velAt=(n,y)=>{const r=keyEls[n].getBoundingClientRect();return Math.round(35+clamp((y-r.top)/r.height,0,1)*92);};
+  kb.addEventListener('pointerdown',e=>{
+    if(S.kbMode!=='play')return;initAudio();
+    const n=keyAt(e.clientX,e.clientY);if(n==null)return;e.preventDefault();
+    try{kb.setPointerCapture(e.pointerId);}catch(x){}
+    touchMap.set(e.pointerId,n);noteOn(n,velAt(n,e.clientY),'touch');
+  });
+  kb.addEventListener('pointermove',e=>{
+    if(!touchMap.has(e.pointerId))return;const cur=touchMap.get(e.pointerId),n=keyAt(e.clientX,e.clientY);
+    if(n!=null&&n!==cur){noteOff(cur,'touch');touchMap.set(e.pointerId,n);noteOn(n,velAt(n,e.clientY),'touch');}
+  });
+  const up=e=>{if(touchMap.has(e.pointerId)){noteOff(touchMap.get(e.pointerId),'touch');touchMap.delete(e.pointerId);}};
+  kb.addEventListener('pointerup',up);kb.addEventListener('pointercancel',up);kb.addEventListener('lostpointercapture',up);
+  updWin();
+})();
+function updWin(){const sc=$('#kbscroll'),w=$('#ovwin');w.style.left=(sc.scrollLeft/sc.scrollWidth*100)+'%';w.style.width=(sc.clientWidth/sc.scrollWidth*100)+'%';}
+function scrollToNote(n){const sc=$('#kbscroll'),el=keyEls[n];sc.scrollTo({left:el.offsetLeft-sc.clientWidth/2+el.offsetWidth/2,behavior:'smooth'});}
+function ensureVisible(n){const sc=$('#kbscroll'),x=keyEls[n].offsetLeft;if(x<sc.scrollLeft+30||x>sc.scrollLeft+sc.clientWidth-60)sc.scrollTo({left:x-sc.clientWidth/2,behavior:'smooth'});}
+$('#kbmode').onclick=()=>{S.kbMode=S.kbMode==='play'?'scroll':'play';const sc=$('#kbscroll');sc.className=S.kbMode;
+  $('#kbmode').textContent=S.kbMode==='play'?'✋ Suona':'↔ Scorri';toast(S.kbMode==='play'?'Modo Suona: tocca i tasti (scorri con la barra sopra)':'Modo Scorri: trascina la tastiera col dito');};
+
+/* ===================== MIDI ===================== */
+const mon={paused:false,showRT:false,lines:0};
+function describe(d){const s=d[0],st=s&0xF0,ch=(s&15)+1;
+  if(st===0x90&&d[2]>0)return 'Ch'+ch+' Note On '+noteName(d[1])+' vel '+d[2];
+  if(st===0x80||st===0x90)return 'Ch'+ch+' Note Off '+noteName(d[1]);
+  if(st===0xB0)return 'Ch'+ch+' CC'+d[1]+' = '+d[2]+(d[1]===64?' (Sustain)':d[1]===0?' (Bank MSB)':d[1]===32?' (Bank LSB)':'');
+  if(st===0xC0)return 'Ch'+ch+' Program Change '+(d[1]+1);
+  if(st===0xE0)return 'Ch'+ch+' Pitch Bend '+(((d[2]<<7)|d[1])-8192);
+  if(st===0xD0)return 'Ch'+ch+' Ch.Pressure '+d[1];
+  if(s===0xF0)return 'SysEx ('+d.length+' byte)';
+  if(s===0xFA)return 'Start';if(s===0xFC)return 'Stop';if(s===0xFB)return 'Continue';if(s===0xF8)return 'Clock';if(s===0xFE)return 'Active Sensing';
+  return '';}
+function log(dir,d,txt){
+  if(mon.paused)return;if(d&&(d[0]===0xFE||d[0]===0xF8)&&!mon.showRT)return;
+  const box=$('#monlog'),div=document.createElement('div');div.className=dir==='IN'?'in':dir==='OUT'?'out':'sys';
+  const tm=((performance.now()/1000)%1000).toFixed(2).padStart(7);
+  div.textContent=tm+' '+(dir==='SYS'?'··· ':dir.padEnd(3)+' ')+(d?hexs(d.length>12?d.slice(0,12):d)+(d.length>12?' …':'')+'  '+describe(d):txt);
+  box.appendChild(div);if(++mon.lines>160){box.removeChild(box.firstChild);mon.lines--;}box.scrollTop=box.scrollHeight;
+}
+/* ---- Bluetooth MIDI diretto (Web Bluetooth, per Bluefy & co.) ---- */
+const BLE_SVC='03b80e5a-ede8-4b33-a751-6ce34ec4c700',BLE_CHR='7772e5db-3868-4112-a1a9-f2669d106bf3';
+const BLE={dev:null,chr:null,q:Promise.resolve(),run:null};
+function bleParse(d){
+  let i=1,status=null;
+  while(i<d.length){
+    if(d[i]&0x80)i++;                       // timestamp
+    if(i>=d.length)break;
+    if(d[i]&0x80){status=d[i];i++;}
+    if(status===null)break;
+    if(status===0xF0){while(i<d.length&&!(d[i]&0x80))i++;status=null;continue;} // SysEx in ingresso ignorato
+    if(status>=0xF8){onMIDI({data:Uint8Array.of(status)});status=null;continue;}
+    const t=status&0xF0,n=(t===0xC0||t===0xD0)?1:2,msg=[status];
+    while(msg.length<n+1&&i<d.length&&!(d[i]&0x80))msg.push(d[i++]);
+    if(msg.length===n+1)onMIDI({data:Uint8Array.from(msg)});
+    if(status>=0xF0)status=null;
+  }
+}
+function bleSend(bytes){
+  const ts=Date.now()%8192,hdr=0x80|((ts>>7)&0x3F),lo=0x80|(ts&0x7F),pk=[];
+  if(bytes[0]===0xF0){const body=bytes.slice(0,-1);for(let k=0;k<body.length;k+=16){const c=body.slice(k,k+16);pk.push(k===0?[hdr,lo,...c]:[hdr,...c]);}pk.push([hdr,lo,0xF7]);}
+  else pk.push([hdr,lo,...bytes]);
+  for(const p of pk){const u=Uint8Array.from(p);BLE.q=BLE.q.then(()=>BLE.chr.writeValueWithoutResponse?BLE.chr.writeValueWithoutResponse(u):BLE.chr.writeValue(u)).catch(()=>{});}
+}
+async function connectBLE(){
+  initAudio();
+  if(!navigator.bluetooth){showErr('#midiErr','Web Bluetooth non disponibile in questo browser. Su iPhone usa Bluefy; su Android usa Chrome.');return;}
+  try{
+    setStatus('Ricerca Bluetooth MIDI…','warn');
+    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[BLE_SVC]}]});
+    const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService(BLE_SVC),chr=await svc.getCharacteristic(BLE_CHR);
+    await chr.startNotifications();
+    chr.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;const d=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);log('SYS',null,'BLE '+hexs(d));bleParse(d);});
+    dev.addEventListener('gattserverdisconnected',()=>{BLE.dev=null;BLE.chr=null;toast('Bluetooth MIDI disconnesso',true);updateStatus();});
+    BLE.dev=dev;BLE.chr=chr;showErr('#midiErr','');updateStatus();toast('Bluetooth MIDI connesso');
+  }catch(e){
+    updateStatus();
+    if(e&&e.name==='NotFoundError')showErr('#midiErr','Nessun dispositivo scelto o trovato. Attiva il Bluetooth MIDI sul FP-10, avvicinalo e, se è già associato ad altre app/impostazioni iOS, scollegalo prima.');
+    else showErr('#midiErr','Connessione Bluetooth non riuscita: '+(e&&e.message||e));
+  }
+}
+function sendMIDI(bytes,silent){
+  if(!S.out&&BLE.chr){try{bleSend(bytes);log('OUT',bytes);return true;}catch(e){if(!silent)toast('Errore invio Bluetooth: '+e.message,true);return false;}}
+  if(!S.out){if(!silent)toast('Seleziona una porta di uscita nella scheda MIDI',true);return false;}
+  try{S.out.send(bytes);log('OUT',bytes);return true;}
+  catch(e){const sx=bytes[0]===0xF0;toast(sx?'SysEx non consentito: concedi il permesso SysEx e riconnetti.':'Errore invio MIDI: '+e.message,true);return false;}
+}
+function onMIDI(e){
+  const d=e.data;if(!d||!d.length)return;log('IN',d);
+  const st=d[0]&0xF0;
+  if(st===0x90&&d[2]>0)noteOn(d[1],d[2],'midi');
+  else if(st===0x80||st===0x90)noteOff(d[1],'midi');
+  else if(st===0xB0){if(d[1]===64)setPedal(d[2],'midi');else if(d[1]===123||d[1]===120)allNotesOff();}
+}
+async function connectMIDI(){
+  initAudio();
+  if(!navigator.requestMIDIAccess){
+    if(navigator.bluetooth){showGuide('Web MIDI non disponibile in questo browser, ma c\'è Web Bluetooth: usa il pulsante "Bluetooth MIDI diretto" qui sopra.');setStatus('Usa Bluetooth MIDI diretto','warn');}
+    else{showGuide('Questo browser non supporta né Web MIDI né Web Bluetooth (Safari/Chrome su iOS). Apri questa pagina in MIDIWeb Browser, Web MIDI Browser o Bluefy: vedi la guida qui sotto.');setStatus('Browser non compatibile','err');}
+    return;}
+  if(window.isSecureContext===false){showErr('#midiErr','Contesto non sicuro: la Web MIDI richiede https o localhost. Apri la pagina da un indirizzo https.');}
+  let framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+  let polOk=true;try{const fp=document.permissionsPolicy||document.featurePolicy;if(fp&&fp.allowsFeature)polOk=fp.allowsFeature('midi');}catch(e){}
+  if(framed||!polOk){showGuide('Questa pagina è aperta dentro un\'anteprima incorporata (come Claude) che blocca il MIDI. Apri il file index.html direttamente nel browser: pubblicalo su un indirizzo https (GitHub Pages / Netlify Drop) oppure aprilo da file locale con Chrome su Android, e poi tocca "Connetti MIDI".');setStatus('MIDI bloccato dall\'anteprima','err');return;}
+  setStatus('Richiesta permessi…','warn');
+  try{S.midi=await navigator.requestMIDIAccess({sysex:true});S.sysex=true;}
+  catch(e1){
+    try{S.midi=await navigator.requestMIDIAccess({sysex:false});S.sysex=false;toast('SysEx non concesso: i comandi Roland avanzati non funzioneranno.',true);}
+    catch(e2){const nm=e2&&e2.name;setStatus('Permesso MIDI negato','err');
+      showErr('#midiErr',nm==='SecurityError'||nm==='NotAllowedError'?'Permesso MIDI negato ('+nm+'). Controlla: 1) la pagina deve essere aperta direttamente nel browser, non in un\'anteprima o in un\'altra app; 2) in Chrome tocca l\'icona accanto all\'indirizzo → Impostazioni sito → Dispositivi MIDI → Consenti (anche "Dispositivi MIDI esclusivi"/SysEx); 3) chiudi altre app che usano il piano e ricollega il cavo USB, poi riprova.':'Impossibile avviare il MIDI: '+(e2&&e2.message||e2));return;}
+  }
+  showErr('#midiErr','');S.midi.onstatechange=ev=>{log('SYS',null,'Porta '+(ev.port.state)+': '+ev.port.name+' ('+ev.port.type+')');refreshPorts();};
+  refreshPorts();
+}
+function fillSel(sel,ports,curId){
+  const prev=curId;sel.innerHTML='<option value="">— nessuno —</option>';
+  ports.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name+(p.manufacturer?' ('+p.manufacturer+')':'');sel.appendChild(o);});
+  let pick='';if(prev&&ports.some(p=>p.id===prev))pick=prev;else{const f=ports.find(p=>/fp-?10|roland/i.test(p.name))||ports[0];if(f)pick=f.id;}
+  sel.value=pick;return pick;
+}
+function refreshPorts(){
+  if(!S.midi)return;
+  const ins=[...S.midi.inputs.values()].filter(p=>p.state!=='disconnected'),outs=[...S.midi.outputs.values()].filter(p=>p.state!=='disconnected');
+  selectIn(fillSel($('#selIn'),ins,S.inp&&S.inp.id));selectOut(fillSel($('#selOut'),outs,S.out&&S.out.id));updateStatus();
+}
+function selectIn(id){if(S.inp)S.inp.onmidimessage=null;S.inp=id?S.midi.inputs.get(id):null;if(S.inp){S.inp.onmidimessage=onMIDI;}updateStatus();}
+function selectOut(id){S.out=id?S.midi.outputs.get(id):null;updateStatus();}
+function setStatus(t,c){$('#stTxt').textContent=t;$('#stDot').className='dot '+(c||'');}
+function updateStatus(){
+  if(BLE.chr&&!S.inp)return setStatus('Bluetooth MIDI: '+(BLE.dev&&BLE.dev.name||'connesso'),'ok');
+  if(!S.midi)return setStatus('Non connesso','');
+  const ni=S.midi.inputs.size,no=S.midi.outputs.size;
+  if(!ni&&!no){setStatus('Nessun dispositivo MIDI rilevato','warn');showErr('#midiErr','');$('#midiErr').innerHTML='<div class="warn">Nessun dispositivo rilevato. Controlla cavo USB/OTG o Bluetooth, accendi il FP-10 e tocca "Aggiorna elenco".</div>';return;}
+  showErr('#midiErr','');
+  if(S.inp)setStatus('Connesso: '+S.inp.name+(S.out?' ⇄':' (solo IN)'),'ok');else setStatus('Seleziona una porta di ingresso','warn');
+}
+function showGuide(msg){$('#guideWarn').innerHTML='<div class="err">'+msg+'</div>';$('#guide').open=true;$('#guide').scrollIntoView({block:'center'});showErr('#midiErr',msg);}
+$('#btnConnect').onclick=connectMIDI;
+$('#btnBle').onclick=connectBLE;if(navigator.bluetooth)$('#btnBle').style.display='';
+$('#btnRefresh').onclick=()=>{if(!S.midi)return connectMIDI();refreshPorts();toast('Elenco aggiornato');};
+$('#selIn').onchange=e=>selectIn(e.target.value);$('#selOut').onchange=e=>selectOut(e.target.value);
+(function(){const s=$('#selCh');for(let i=1;i<=16;i++)s.add(new Option('Canale '+i,i-1));s.onchange=()=>S.ch=+s.value;})();
+$('#btnTestOut').onclick=()=>{if(sendMIDI([0x90|S.ch,60,90])){setTimeout(()=>sendMIDI([0x80|S.ch,60,0]),400);}};
+if(!navigator.requestMIDIAccess){const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('#guideWarn').innerHTML='<div class="err">Web MIDI non disponibile in questo browser.'+(ios?' Su iPhone apri la pagina in <b>MIDIWeb Browser</b> / <b>Web MIDI Browser</b>, oppure in <b>Bluefy</b> (Bluetooth MIDI diretto).':' Prova Chrome su Android.')+'</div>';$('#guide').open=true;setStatus(navigator.bluetooth?'Usa Bluetooth MIDI diretto':'Web MIDI non supportata',navigator.bluetooth?'warn':'err');}
+
+/* toggle generali */
+tgl('#tgAudio',()=>S.audioOn,v=>{S.audioOn=v;if(!v&&A.ctx)stopAllVoices();},on=>'Audio telefono: '+(on?'ON':'OFF'));
+tgl('#tgSendTouch',()=>S.sendTouch,v=>S.sendTouch=v,on=>'Touch → FP-10: '+(on?'ON':'OFF'));
+tgl('#tgFollow',()=>S.follow,v=>S.follow=v,on=>'Segui note: '+(on?'ON':'OFF'));
+$('#tgPanic').onclick=()=>{allNotesOff();if(S.out){sendMIDI([0xB0|S.ch,123,0],true);sendMIDI([0xB0|S.ch,120,0],true);}toast('Tutte le note spente');};
+
+/* ===================== Organo UI ===================== */
+const DBD=[{l:"16'",c:'br'},{l:"5⅓'",c:'br'},{l:"8'",c:'wh'},{l:"4'",c:'wh'},{l:"2⅔'",c:'bk'},{l:"2'",c:'wh'},{l:"1⅗'",c:'bk'},{l:"1⅓'",c:'bk'},{l:"1'",c:'wh'}];
+const dbEls=[];
+(function(){
+  const box=$('#drawbars');
+  DBD.forEach((d,i)=>{
+    const w=document.createElement('div');w.className='db';
+    w.innerHTML='<div class="dbn">0</div><div class="dbt"><div class="dbf '+d.c+'"></div></div><div class="dbl">'+d.l+'</div>';
+    const tr=w.querySelector('.dbt');
+    const setF=e=>{const r=tr.getBoundingClientRect();const lv=clamp(Math.round((1-(e.clientY-r.top)/r.height)*8),0,8);if(lv!==S.org.d[i]){if(S.org.ranks){S.org.ranks=null;S.org.d=S.org.d.slice();toast('Modo drawbar attivo');}S.org.d[i]=lv;paintDB();applyOrgan();S.preset='';paintPresets();}};
+    tr.addEventListener('pointerdown',e=>{initAudio();tr.setPointerCapture(e.pointerId);setF(e);});
+    tr.addEventListener('pointermove',e=>{if(tr.hasPointerCapture(e.pointerId))setF(e);});
+    box.appendChild(w);dbEls.push(w);
+  });
+})();
+function paintDB(){dbEls.forEach((w,i)=>{const l=S.org.d[i];w.querySelector('.dbn').textContent=l;w.querySelector('.dbf').style.height=(l/8*100)+'%';});$('#dbCode').textContent=S.org.ranks?'Registro italiano a file attivo · muovi un drawbar per passare al modo Hammond':'Registrazione: '+S.org.d.join('');}
+const PRESETS=[
+ {id:'b3jazz',name:'Hammond B3 Classic Jazz',sub:'888000000 + perc. 3ª',d:[8,8,8,0,0,0,0,0,0],wave:'sine',perc:{on:1,h:3,amt:.65,slow:0},click:.3,drive:.06,leslie:1,fast:0,vib:0,trem:0,rate:6,tone:9500,atk:.005,rel:.04,rev:.18,revLen:1.4},
+ {id:'b3rock',name:'Hammond B3 Rock / Gospel',sub:'888888888 · Drive · Leslie fast',d:[8,8,8,8,8,8,8,8,8],wave:'sine',perc:{on:0,h:3,amt:.5,slow:0},click:.4,drive:.55,leslie:1,fast:1,vib:0,trem:0,rate:6,tone:11000,atk:.004,rel:.05,rev:.15,revLen:1.2},
+ {id:'vox',name:'Vox Continental',sub:'Transistor anni \'60 · brillante nasale',d:[0,0,8,5,0,4,0,0,2],wave:'square',perc:{on:0,h:2,amt:.4,slow:0},click:.1,drive:.12,leslie:0,fast:0,vib:.3,trem:0,rate:5.5,tone:3800,atk:.006,rel:.06,rev:.15,revLen:1.2},
+ {id:'farfisa',name:'Farfisa Compact',sub:'Surf / psychedelic vintage',d:[0,0,8,8,0,5,0,0,3],wave:'sawtooth',perc:{on:0,h:2,amt:.4,slow:0},click:.1,drive:.18,leslie:0,fast:0,vib:.5,trem:.15,rate:6.5,tone:4800,atk:.008,rel:.07,rev:.22,revLen:1.6},
+ {id:'pipe',name:'Organo a Canne · Tutti',sub:'Cattedrale · riverbero lungo',d:[8,3,8,7,5,6,3,4,3],wave:'sine',perc:{on:0,h:3,amt:.4,slow:0},click:.18,drive:0,leslie:0,fast:0,vib:0,trem:0,rate:6,tone:7500,atk:.045,rel:.55,rev:.65,revLen:4.8},
+ {id:'flute',name:'Organo Liturgico Dolce',sub:'Flauto · caldo e morbido',d:[0,0,8,2,0,0,0,0,0],wave:'sine',perc:{on:0,h:3,amt:.4,slow:0},click:.05,drive:0,leslie:0,fast:0,vib:.05,trem:0,rate:5,tone:3600,atk:.07,rel:.35,rev:.5,revLen:3.2},
+ {id:'baroque',name:'Organo Barocco · Principale',sub:'Chiaro e articolato',d:[0,0,8,6,0,6,0,3,2],wave:'sine',perc:{on:0,h:3,amt:.4,slow:0},click:.55,drive:0,leslie:0,fast:0,vib:0,trem:0,rate:6,tone:9000,atk:.014,rel:.18,rev:.38,revLen:2.3},
+ {id:'theater',name:'Electric Combo / Theater',sub:'Vibrato e tremolo accentuati',d:[8,0,8,4,0,3,0,0,0],wave:'sine',perc:{on:1,h:2,amt:.5,slow:0},click:.2,drive:.1,leslie:0,fast:0,vib:.65,trem:.45,rate:6.2,tone:8000,atk:.006,rel:.06,rev:.3,revLen:2}
+];
+/* --- preset aggiuntivi (registrazioni Hammond celebri, registri da canne, combo/teatro) --- */
+const GRP={b3jazz:'Hammond B3',b3rock:'Hammond B3',vox:'Transistor e combo',farfisa:'Transistor e combo',theater:'Transistor e combo',pipe:'Chiesa e canne',flute:'Chiesa e canne',baroque:'Chiesa e canne'};
+PRESETS.forEach(p=>p.grp=GRP[p.id]);
+const PD={wave:'sine',perc:{on:0,h:3,amt:.6,slow:0},click:.3,drive:0,leslie:0,fast:0,vib:0,trem:0,rate:6,tone:10000,atk:.005,rel:.04,rev:.2,revLen:1.5,celeste:0};
+function mkP(id,grp,name,sub,d,o){o=o||{};const p=Object.assign({},PD,o);p.perc=Object.assign({},PD.perc,o.perc||{});return Object.assign(p,{id,grp,name,sub,d});}
+PRESETS.push(
+ mkP('earland','Hammond B3','B3 · Charles Earland','888800000 + perc. 3ª',[8,8,8,8,0,0,0,0,0],{perc:{on:1,h:3,amt:.65},drive:.08,leslie:1,rev:.18,revLen:1.4}),
+ mkP('holmes','Hammond B3','B3 · Groove Holmes','888000008 · "whistler" · Leslie fast',[8,8,8,0,0,0,0,0,8],{drive:.1,leslie:1,fast:1,tone:12000,rev:.2}),
+ mkP('mack','Hammond B3','B3 · Swishy','800000888 · stile "Mack the Knife"',[8,0,0,0,0,0,8,8,8],{leslie:1,fast:0,click:.25,tone:12000,rev:.2}),
+ mkP('tibia','Hammond B3','B3 · Gospel Tibia','808808008 · Leslie fast',[8,0,8,8,0,8,0,0,8],{drive:.15,leslie:1,fast:1,click:.3,rev:.22}),
+ mkP('power','Hammond B3','B3 · Power Rock','888800000 · Drive · C-3 · Leslie fast',[8,8,8,8,0,0,0,0,0],{drive:.35,vib:.3,rate:6.8,leslie:1,fast:1,rev:.12,click:.4}),
+ mkP('mott','Hammond B3','B3 · Glam Rock','808800600 · Leslie slow',[8,0,8,8,0,0,6,0,0],{drive:.2,leslie:1,fast:0,rev:.3,revLen:1.8}),
+ mkP('soul','Hammond B3','B3 · Soul / R&B','880000220 · C-3 · Leslie slow',[8,8,0,0,0,0,2,2,0],{vib:.4,rate:6.8,leslie:1,fast:0,rev:.25,tone:9000}),
+ mkP('dylan','Hammond B3','B3 · Folk-Rock','008008888 · Leslie slow',[0,0,8,0,0,8,8,8,8],{vib:.25,rate:6.8,leslie:1,fast:0,rev:.3,revLen:1.8,tone:12000}),
+ mkP('bourdon','Chiesa e canne','Bourdon 16\' + Flauto 8\'','Profondo, caldo e cavo',[8,0,6,0,0,0,0,0,0],{tone:2600,atk:.06,rel:.4,click:.04,rev:.55,revLen:3.5}),
+ mkP('celeste','Chiesa e canne','Voix Céleste (archi)','Archi con battimento lento',[0,0,8,6,0,3,0,0,0],{wave:'sawtooth',tone:2800,atk:.12,rel:.5,click:0,rev:.6,revLen:4,celeste:7}),
+ mkP('trompette','Chiesa e canne','Trompette (ance)','Brillante e penetrante',[0,0,8,6,0,5,0,3,0],{wave:'sawtooth',tone:5500,atk:.025,rel:.2,click:.15,rev:.45,revLen:3}),
+ mkP('voxhum','Chiesa e canne','Vox Humana + Tremulant','Nasale e vocale',[0,0,8,0,0,5,0,0,0],{wave:'triangle',tone:3200,atk:.07,rel:.3,vib:.25,trem:.5,rate:5.2,rev:.5,revLen:3}),
+ mkP('pleinjeu','Chiesa e canne','Plein Jeu (Mixture)','Principali + mutazioni, brillante',[0,0,8,7,5,7,5,5,4],{tone:12000,atk:.02,rel:.25,click:.35,rev:.5,revLen:3.4}),
+ mkP('cinema','Transistor e combo','Cinema Organ · Tibia','Tremulant profondo, stile teatro anni \'30',[8,0,8,0,0,5,0,0,0],{tone:6500,atk:.02,rel:.15,vib:.3,trem:.6,rate:6.4,rev:.5,revLen:2.6,click:.1}),
+ mkP('combo','Transistor e combo','Combo Reed','Ancia elettronica stile combo organ',[0,0,8,6,0,4,0,0,0],{wave:'sawtooth',tone:3600,atk:.006,rel:.06,vib:.2,trem:.15,rate:6,drive:.1,rev:.2,revLen:1.3})
+);
+const LIT='Liturgici';
+PRESETS.push(
+ mkP('principale8',LIT,"Principale 8'",'Organo italiano · solo principale',[0,0,8,0,0,0,0,0,0],{wave:'triangle',tone:5200,atk:.03,rel:.3,click:.25,chiffLen:.05,drift:3,rev:.5,revLen:3.2}),
+ mkP('ottava',LIT,"Principale 8' + Ottava 4'",'Piena ma chiara, per il canto',[0,0,8,7,0,0,0,0,0],{wave:'triangle',tone:6000,atk:.03,rel:.3,click:.25,chiffLen:.05,drift:3,rev:.5,revLen:3.2}),
+ mkP('ripieno',LIT,'Ripieno italiano','Principale, Ottava, XV, XIX, XXII',[0,0,8,8,0,7,0,6,5],{wave:'triangle',tone:9000,atk:.025,rel:.35,click:.3,chiffLen:.05,drift:4,rev:.55,revLen:3.8}),
+ mkP('flautoxii',LIT,'Flauto in VIII e XII',"4' + 2⅔', chiaro e flautato",[0,0,0,8,5,0,0,0,0],{tone:3800,atk:.05,rel:.3,click:.08,chiffLen:.04,drift:3,rev:.5,revLen:3}),
+ mkP('bordoneflauto',LIT,"Bordone 8' + Flauto 4'",'Dolce, per preghiera e meditazione',[0,0,8,5,0,0,0,0,0],{wave:'triangle',tone:2300,atk:.06,rel:.4,click:.05,chiffLen:.05,drift:2,rev:.55,revLen:3.4}),
+ mkP('cornetto',LIT,'Cornetto',"8' 4' 2⅔' 2' 1⅗' · solista barocco",[0,0,8,6,6,5,5,0,0],{tone:8000,atk:.03,rel:.25,click:.2,chiffLen:.04,drift:3,rev:.45,revLen:3}),
+ mkP('romantico',LIT,'Fondo romantico',"16' 8' 4' · ampio e morbido",[8,0,8,6,0,0,0,0,0],{wave:'triangle',tone:4200,atk:.06,rel:.5,click:.1,chiffLen:.06,drift:2,rev:.65,revLen:4.5}),
+ mkP('gamba',LIT,"Viola da Gamba 8'",'Archi sottili e luminosi',[0,0,8,2,0,0,0,0,0],{wave:'sawtooth',tone:3000,atk:.08,rel:.35,click:.05,drift:3,rev:.5,revLen:3.4}),
+ mkP('unda',LIT,'Salicionale + Unda Maris','Archi dolci con battimento',[0,0,6,3,0,0,0,0,0],{wave:'sawtooth',tone:2400,atk:.1,rel:.5,click:0,drift:2,rev:.6,revLen:4,celeste:6}),
+ mkP('tromba',LIT,"Tromba 8'",'Ancia brillante e solenne',[0,0,8,4,0,0,0,0,0],{wave:'sawtooth',tone:6500,formF:1900,formG:8,atk:.02,rel:.2,click:.15,drift:2,rev:.5,revLen:3.4}),
+ mkP('oboe',LIT,"Oboe 8'",'Ancia dolce e nasale',[0,0,7,0,0,2,0,0,0],{wave:'sawtooth',tone:3800,formF:1300,formG:9,atk:.04,rel:.2,click:.05,drift:2,rev:.4,revLen:2.6}),
+ mkP('fagotto',LIT,"Fagotto 16'",'Ancia grave, per il basso',[8,0,6,0,0,0,0,0,0],{wave:'sawtooth',tone:2400,formF:700,formG:7,atk:.03,rel:.25,click:.05,drift:2,rev:.45,revLen:3}),
+ mkP('regale',LIT,'Regale','Ancia stretta, buzz nasale',[0,0,8,0,0,5,0,0,0],{wave:'square',tone:4500,formF:2500,formG:8,atk:.015,rel:.12,click:.1,drift:2,rev:.3,revLen:2}),
+ mkP('pieno',LIT,'Pieno · Tutti con ance','Per ingresso e postludio',[8,4,8,8,6,7,5,6,5],{wave:'triangle',tone:9000,formF:1800,formG:5,atk:.04,rel:.7,click:.3,chiffLen:.06,drift:4,drive:.04,rev:.7,revLen:5.5}),
+ mkP('positivo',LIT,'Organo positivo','Piccolo organo da coro, intimo',[0,0,8,5,0,3,0,0,0],{wave:'triangle',tone:5000,atk:.02,rel:.15,click:.15,chiffLen:.03,drift:3,rev:.15,revLen:1}),
+ mkP('offertorio',LIT,'Offertorio sereno',"Bordone 8' + Flauto 4' + Flauto 2'",[0,0,8,5,0,4,0,0,0],{wave:'triangle',tone:2800,atk:.07,rel:.45,click:.04,chiffLen:.05,drift:2,rev:.55,revLen:3.6}),
+ mkP('comunione',LIT,'Comunione · Flauti + Celeste','Morbido, con lieve ondulazione',[0,0,7,4,0,0,0,0,0],{tone:2600,atk:.09,rel:.55,click:.03,drift:2,rev:.6,revLen:4.2,celeste:5}),
+ mkP('gloria',LIT,'Gloria · Principali brillanti','Principale, Ottava, XII, XV, mixtura',[0,0,8,8,5,7,4,5,4],{wave:'triangle',tone:10000,atk:.025,rel:.3,click:.3,chiffLen:.05,drift:3,rev:.55,revLen:3.8}),
+ mkP('assemblea',LIT,'Accompagnamento assemblea',"Principale 8' + Flauto 4'",[0,0,8,6,0,0,0,0,0],{wave:'triangle',tone:4500,atk:.03,rel:.25,click:.2,chiffLen:.04,drift:2,rev:.4,revLen:2.6})
+);
+/* --- Organo italiano: registri a file (rapporto, livello, timbro, detune cents) ---
+   Ripieno = solo principali in ottave e quinte (Principale, Ottava, XV, XIX, XXII, XXVI, XXIX), senza terze. */
+const IT='Italiani',Z=[0,0,0,0,0,0,0,0,0],ex={wave:'triangle',tone:9500,atk:.03,rel:.35,click:.3,chiffLen:.06,drift:4,rev:.55,revLen:3.8};
+const itP=(id,name,sub,ranks,o)=>mkP(id,IT,name,sub,Z,Object.assign({},ex,{ranks},o||{}));
+PRESETS.push(
+ itP('it_ripieno','Ripieno Serassi','P · Ottava · XV · XIX · XXII · XXVI · XXIX',[[1,1],[2,.95],[4,.85],[6,.7],[8,.6],[12,.45],[16,.35]],{tone:11000,rel:.5,rev:.6,revLen:4.2}),
+ itP('it_ripieno_c','Ripieno con Contrabbassi 16\'','Principale 16\' e Ripieno completo, pieno e solenne',[[.5,.9],[1,1],[2,.95],[4,.85],[6,.7],[8,.6],[12,.45],[16,.35]],{tone:10500,rel:.6,rev:.65,revLen:4.6}),
+ itP('it_ripieno_r','Ripieno ridotto','Fino alla XXII · per il canto dell\'assemblea',[[1,1],[2,.9],[4,.75],[6,.55],[8,.4]],{tone:9000,rel:.4,rev:.5,revLen:3.4}),
+ itP('it_ripieno_p','Ripieno piano','Principale, Ottava e XV delicate',[[1,1],[2,.65],[4,.4]],{tone:6000,atk:.04,rev:.5,revLen:3.4}),
+ itP('it_principale','Principale 8\' veneto','Callido · canne di stagno, chiaro e rotondo',[[1,1]],{tone:6000,click:.25,rev:.5,revLen:3.4}),
+ itP('it_ottava','Principale + Ottava','Pieno senza durezza',[[1,1],[2,.85]],{tone:7000}),
+ itP('it_duodecima','Principale, Ottava e Duodecima','8\' 4\' 2⅔\' · colore pieno di quinta',[[1,1],[2,.85],[3,.55]],{tone:8000}),
+ itP('it_voce','Voce Umana','Principale 8\' con Voce Umana battente + tremolo',[[1,1],[1,.95,'principal',9]],{tone:5200,vib:.05,trem:.25,rate:4.6,atk:.05,rev:.5,revLen:3.4,drift:2}),
+ itP('it_flautoott','Flauto in Ottava','4\' · chiaro e leggero',[[2,1,'flute']],{tone:5200,click:.1,chiffLen:.04,atk:.05}),
+ itP('it_flautoxii','Flauto in XII','2⅔\' · solista flautato',[[3,1,'flute']],{tone:6000,click:.1,chiffLen:.04,atk:.05}),
+ itP('it_ottavino','Ottavino','2\' · cristallino',[[4,1,'flute']],{tone:8000,click:.12,chiffLen:.035,atk:.04}),
+ itP('it_traversa','Flauto Traverso','8\' · morbido con soffio',[[1,1,'flute'],[2,.3,'flute']],{tone:4500,click:.18,chiffLen:.08,atk:.07,vib:.12,rate:5.2,rev:.45,revLen:3}),
+ itP('it_flauti','Flauti 8\' 4\' 2\'','Concerto di flauti, dolce e luminoso',[[1,1,'flute'],[2,.7,'flute'],[4,.45,'flute']],{tone:5500,click:.1,chiffLen:.05,atk:.06}),
+ itP('it_viola','Viola','Archi 8\' · timbro filante',[[1,1,'string'],[2,.25,'string']],{tone:4200,click:.05,atk:.09,rel:.4,rev:.5,revLen:3.4}),
+ itP('it_violaunda','Viola e Unda Maris','Archi con battimento',[[1,1,'string'],[1,.9,'string',7]],{tone:3600,click:.03,atk:.11,rel:.5,rev:.6,revLen:4.2,drift:2}),
+ itP('it_cornamusa','Cornamusa','Ancia 8\' · stile pastorale',[[1,1,'reed']],{tone:4200,click:.12,chiffLen:.04,atk:.02,rel:.2,rev:.4,revLen:2.8}),
+ itP('it_trombe','Trombe 8\'','Ancia solista, per le melodie',[[1,1,'reed'],[2,.25,'reed']],{tone:6500,click:.18,chiffLen:.05,atk:.025,rel:.2}),
+ itP('it_tromboncini','Tromboncini 16\'','Ance gravi, per i pedali',[[.5,1,'reed'],[1,.35,'reed']],{tone:3000,click:.1,atk:.03,rel:.25}),
+ itP('it_fiati','Fiati (Oboe e Clarinetto)','Ance dolci per i corali',[[1,1,'reed'],[1,.5,'flute']],{tone:3600,atk:.04,rel:.2,click:.06,rev:.4,revLen:2.8}),
+ itP('it_concerto','Principale + Flauto + Voce Umana','Il suono "da messa solenne"',[[1,1],[2,.5,'flute'],[1,.7,'principal',8]],{tone:5000,trem:.2,rate:4.6,atk:.05}),
+ itP('it_tutti','Pieno Organo italiano','Ripieno + Trombe + Contrabbassi, per l\'ingresso',[[.5,.8],[1,1],[2,.95],[4,.85],[6,.7],[8,.6],[12,.45],[16,.35],[1,.6,'reed'],[2,.3,'reed']],{tone:10000,rel:.7,rev:.7,revLen:5.2}),
+ itP('it_positivo','Positivo italiano','Piccolo organo da coro e processione',[[1,1],[2,.5],[4,.3]],{tone:5000,atk:.02,rel:.15,rev:.18,revLen:1.2})
+);
+(function(){const box=$('#presets');
+  ['Italiani','Liturgici','Chiesa e canne','Hammond B3','Transistor e combo'].forEach(g=>{
+    const h=document.createElement('div');h.className='note';h.style.cssText='grid-column:1/3;margin:8px 0 0;text-transform:uppercase;letter-spacing:.8px';h.textContent=g;box.appendChild(h);
+    PRESETS.filter(p=>p.grp===g).forEach(p=>{const b=document.createElement('button');b.dataset.id=p.id;b.innerHTML=p.name+'<small>'+p.sub+'</small>';b.onclick=()=>applyPreset(p);box.appendChild(b);});});})();
+function paintPresets(){$$('#presets button').forEach(b=>b.classList.toggle('on',b.dataset.id===S.preset));}
+function applyPreset(p){
+  initAudio();const o=S.org;o.d=p.d.slice();o.wave=p.wave;o.perc={on:!!p.perc.on,h:p.perc.h,amt:p.perc.amt,slow:!!p.perc.slow};
+  o.click=p.click;o.drive=p.drive;o.leslie=!!p.leslie;o.fast=!!p.fast;o.vib=p.vib;o.trem=p.trem;o.rate=p.rate;o.tone=p.tone;o.atk=p.atk;o.rel=p.rel;o.celeste=p.celeste||0;o.ranks=p.ranks?p.ranks.map(r=>r.slice()):null;o.drift=p.drift||0;o.formF=p.formF||1500;o.formG=p.formG||0;o.chiffLen=p.chiffLen||.018;
+  S.rev=p.rev;S.revLen=p.revLen;S.source='organ';S.preset=p.id;
+  syncAll();paintDB();paintPresets();paintSrc();applyFX();applyOrgan();rebuildIR();paintHasMarks();toast(p.name);
+}
+const O=()=>S.org;
+rng('percAmt',()=>O().perc.amt,v=>O().perc.amt=v);
+rng('click',()=>O().click,v=>O().click=v);
+rng('drive',()=>O().drive,v=>{O().drive=v;applyOrgan();});
+rng('vib',()=>O().vib,v=>{O().vib=v;applyOrgan();});
+rng('trem',()=>O().trem,v=>{O().trem=v;applyOrgan();});
+rng('rate',()=>O().rate,v=>{O().rate=v;applyOrgan();},v=>v.toFixed(1)+' Hz');
+rng('tone',()=>O().tone,v=>{O().tone=v;applyOrgan();},v=>Math.round(v/100)/10+'k');
+rng('atk',()=>O().atk,v=>O().atk=v,v=>Math.round(v*1000)+' ms');
+rng('rel',()=>O().rel,v=>O().rel=v,v=>Math.round(v*1000)+' ms');
+$('#wave').onchange=e=>{O().wave=e.target.value;S.preset='';paintPresets();};
+syncs.push(()=>$('#wave').value=O().wave);
+tgl('#tgLeslie',()=>O().leslie,v=>{O().leslie=v;initAudio();applyOrgan();},on=>'Leslie: '+(on?'ON':'OFF'));
+tgl('#tgFast',()=>O().fast,v=>{O().fast=v;applyOrgan();},on=>'Velocità: '+(on?'Fast':'Slow'));
+tgl('#tgPerc',()=>O().perc.on,v=>O().perc.on=v,on=>'Percussione: '+(on?'ON':'OFF'));
+tgl('#tgHarm',()=>O().perc.h===2,v=>O().perc.h=v?2:3,on=>'Armonica: '+(on?'2ª':'3ª'));
+tgl('#tgDecay',()=>O().perc.slow,v=>O().perc.slow=v,on=>'Decay: '+(on?'lento':'veloce'));
+
+/* ===================== Suoni ===================== */
+const SRCN={organ:'Organo',rhodes:'Rhodes',pad:'Warm Pad',pluck:'Synth Pluck',bass:'Sub Bass',sampler:'Sampler'};
+function paintSrc(){$$('#srcChips button').forEach(b=>b.classList.toggle('on',b.dataset.src===S.source));}
+$$('#srcChips button').forEach(b=>b.onclick=()=>{initAudio();stopAllVoices();S.source=b.dataset.src;paintSrc();paintHasMarks();toast('Suono: '+SRCN[S.source]);
+  if(S.source==='sampler'&&!S.smp.base&&!S.smp.map.size)toast('Carica prima un file nella scheda Sampler',true);});
+rng('vol',()=>S.vol,v=>{S.vol=v;applyFX();});
+rng('rev',()=>S.rev,v=>{S.rev=v;applyFX();});
+rng('revLen',()=>S.revLen,v=>{S.revLen=v;rebuildIR();},v=>v.toFixed(1)+' s');
+rng('delMix',()=>S.delMix,v=>{S.delMix=v;applyFX();});
+rng('delTime',()=>S.delTime,v=>{S.delTime=v;applyFX();},v=>Math.round(v*1000)+' ms');
+rng('delFb',()=>S.delFb,v=>{S.delFb=v;applyFX();});
+
+/* ===================== Sampler ===================== */
+(function(){
+  const r=$('#smpRoot'),t=$('#smpTarget');
+  for(let n=24;n<=96;n++){r.add(new Option(noteName(n)+(n===60?' (Do centrale)':''),n));}
+  for(let n=21;n<=108;n++){t.add(new Option(noteName(n),n));}
+  r.value=60;t.value=60;r.onchange=()=>S.smp.root=+r.value;t.onchange=()=>S.smp.target=+t.value;
+})();
+$$('[data-smode]').forEach(b=>b.onclick=()=>{S.smp.mode=b.dataset.smode;$$('[data-smode]').forEach(x=>x.classList.toggle('on',x===b));
+  $('#smpPitch').style.display=S.smp.mode==='pitch'?'':'none';$('#smpPad').style.display=S.smp.mode==='pad'?'':'none';renderSmp();paintHasMarks();});
+tgl('#tgLoop',()=>S.smp.loop,v=>S.smp.loop=v,on=>'Loop: '+(on?'ON':'OFF'));
+tgl('#tgOne',()=>S.smp.one,v=>S.smp.one=v,on=>'One-shot: '+(on?'ON':'OFF'));
+rng('smpVol',()=>S.smp.vol,v=>S.smp.vol=v);
+$('#btnLoad').onclick=()=>{initAudio();$('#fileIn').click();};
+function decodeFile(file){return file.arrayBuffer().then(ab=>new Promise((res,rej)=>{const p=A.ctx.decodeAudioData(ab,res,rej);if(p&&p.catch)p.catch(rej);}));}
+$('#fileIn').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;if(!initAudio())return;showErr('#smpErr','');
+  const errs=[];let ok=0;
+  const list=S.smp.mode==='pitch'?files.slice(0,1):files;
+  for(const f of list){
+    const okExt=/\.(wav|mp3|ogg|m4a|flac|aac|oga|opus)$/i.test(f.name)||(f.type&&f.type.startsWith('audio/'));
+    if(!okExt){errs.push(f.name+': formato non valido (usa .wav .mp3 .ogg)');continue;}
+    if(f.size>40*1024*1024){errs.push(f.name+': file troppo grande (max 40 MB)');continue;}
+    try{
+      const buf=await decodeFile(f);
+      if(S.smp.mode==='pitch'){S.smp.base=buf;S.smp.name=f.name;}
+      else{const n=S.smp.target+ok;if(n>108){errs.push(f.name+': oltre l\'ultimo tasto (C8)');continue;}S.smp.map.set(n,{buf,name:f.name});}
+      ok++;
+    }catch(err){errs.push(f.name+': impossibile decodificare l\'audio (file corrotto o codec non supportato)');}
+  }
+  if(errs.length)showErr('#smpErr',errs.join('<br>'));
+  if(ok){S.source='sampler';paintSrc();renderSmp();paintHasMarks();toast(ok+' campione/i caricato/i');}
+};
+function renderSmp(){
+  const info=$('#smpInfo'),box=$('#smpList');box.innerHTML='';
+  if(S.smp.mode==='pitch'){info.textContent=S.smp.base?'Campione: '+S.smp.name+' ('+S.smp.base.duration.toFixed(2)+' s) · nota base '+noteName(S.smp.root):'Nessun campione caricato.';}
+  else{info.textContent=S.smp.map.size?S.smp.map.size+' campioni assegnati ai tasti.':'Nessun campione assegnato.';
+    [...S.smp.map.entries()].sort((a,b)=>a[0]-b[0]).forEach(([n,e])=>{const d=document.createElement('div');d.className='row';d.innerHTML='<span style="flex:1;color:var(--txt)">'+noteName(n)+' · '+e.name.replace(/</g,'&lt;')+'</span>';
+      const b=document.createElement('button');b.textContent='✕';b.style.minWidth='44px';b.onclick=()=>{S.smp.map.delete(n);renderSmp();paintHasMarks();};d.appendChild(b);box.appendChild(d);});}
+}
+$('#btnClearSmp').onclick=()=>{S.smp.base=null;S.smp.name='';S.smp.map.clear();renderSmp();paintHasMarks();toast('Campioni rimossi');};
+function paintHasMarks(){Object.values(keyEls).forEach(e=>e.classList.remove('has'));
+  if(S.source==='sampler'&&S.smp.mode==='pad')S.smp.map.forEach((_,n)=>keyEls[n]&&keyEls[n].classList.add('has'));}
+
+/* ===================== FP-10 ===================== */
+const bankMsb=$('#bankMsb'),bankLsb=$('#bankLsb'),prog=$('#prog');
+function sendProgram(){
+  const m=clamp(+bankMsb.value||0,0,127),l=clamp(+bankLsb.value||0,0,127),p=clamp((+prog.value||1),1,128);
+  if(!S.out)return toast('Seleziona una porta di uscita nella scheda MIDI',true);
+  sendMIDI([0xB0|S.ch,0,m],true);sendMIDI([0xB0|S.ch,32,l],true);if(sendMIDI([0xC0|S.ch,p-1]))toast('Inviato: Bank '+m+'/'+l+' · Prog '+p);
+}
+$('#progSend').onclick=sendProgram;
+$('#progPrev').onclick=()=>{prog.value=clamp((+prog.value||1)-1,1,128);sendProgram();};
+$('#progNext').onclick=()=>{prog.value=clamp((+prog.value||1)+1,1,128);sendProgram();};
+function loadProgPresets(){try{const x=JSON.parse(localStorage.getItem('fp10presets')||'null');if(Array.isArray(x))return x;}catch(e){}return [{n:'Concert Piano (da verificare)',m:0,l:68,p:1}];}
+function saveProgPresets(a){try{localStorage.setItem('fp10presets',JSON.stringify(a));}catch(e){}}
+function renderProgPresets(){const box=$('#progPresets'),a=loadProgPresets();box.innerHTML='';
+  a.forEach((x,i)=>{const b=document.createElement('button');b.textContent=x.n;b.onclick=()=>{bankMsb.value=x.m;bankLsb.value=x.l;prog.value=x.p;sendProgram();};
+    let t=null;b.addEventListener('pointerdown',()=>{t=setTimeout(()=>{if(confirm('Eliminare il preset "'+x.n+'"?')){a.splice(i,1);saveProgPresets(a);renderProgPresets();}},700);});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(t)));box.appendChild(b);});
+  if(a.length)box.insertAdjacentHTML('beforeend','<div class="note" style="width:100%">Tieni premuto un preset per eliminarlo.</div>');}
+$('#progSave').onclick=()=>{const n=prompt('Nome del preset (es. "Piano 2"):');if(!n)return;const a=loadProgPresets();a.push({n:n.slice(0,30),m:clamp(+bankMsb.value||0,0,127),l:clamp(+bankLsb.value||0,0,127),p:clamp(+prog.value||1,1,128)});saveProgPresets(a);renderProgPresets();};
+renderProgPresets();
+// metronomo software
+(function(){const s=$('#tsN');for(let i=1;i<=12;i++)s.add(new Option(i,i,i===4,i===4));s.value=4;s.onchange=()=>{S.ts.n=+s.value;buildBeats();};$('#tsD').onchange=e=>S.ts.d=+e.target.value;})();
+function setBpm(v){S.bpm=clamp(Math.round(v),30,240);$('#recBpm').textContent=S.bpm;if(clk.on)clockRestart();}
+rng('bpm',()=>S.bpm,v=>setBpm(v),v=>v+'');
+function buildBeats(){const b=$('#beats');b.innerHTML='';for(let i=0;i<S.ts.n;i++){const s=document.createElement('span');s.className='beat';b.appendChild(s);}}
+buildBeats();
+const M={on:false,beat:0,next:0,tid:null};
+function click(t,acc){const c=A.ctx,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=acc?1600:1100;
+  g.gain.setValueAtTime(acc?.9:.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g);g.connect(A.metGain);o.start(t);o.stop(t+.08);}
+function metTick(){const c=A.ctx;while(M.next<c.currentTime+.12){const b=M.beat,t=M.next;click(t,b===0);
+  setTimeout(()=>{$$('#beats .beat').forEach((e,i)=>e.classList.toggle('on',i===b));},Math.max(0,(t-c.currentTime)*1000));
+  M.next+=60/S.bpm;M.beat=(M.beat+1)%S.ts.n;}}
+$('#metBtn').onclick=()=>{
+  if(M.on){M.on=false;clearInterval(M.tid);$('#metBtn').textContent='▶ Avvia metronomo (telefono)';$('#metBtn').classList.remove('on');$$('#beats .beat').forEach(e=>e.classList.remove('on'));return;}
+  if(!initAudio())return;M.on=true;M.beat=0;M.next=A.ctx.currentTime+.08;M.tid=setInterval(metTick,25);metTick();
+  $('#metBtn').textContent='■ Ferma metronomo';$('#metBtn').classList.add('on');};
+// MIDI realtime
+$('#midiStart').onclick=()=>{if(sendMIDI([0xFA]))toast('MIDI Start inviato');};
+$('#midiStop').onclick=()=>{if(sendMIDI([0xFC]))toast('MIDI Stop inviato');};
+const clk={on:false,tid:null};
+function clockRestart(){clearInterval(clk.tid);clk.tid=setInterval(()=>{if(S.out)try{S.out.send([0xF8]);}catch(e){}},60000/(S.bpm*24));}
+tgl('#tgClock',()=>clk.on,v=>{if(v&&!S.out){toast('Seleziona una porta di uscita',true);return;}clk.on=v;if(v){sendMIDI([0xFA]);clockRestart();}else{clearInterval(clk.tid);sendMIDI([0xFC],true);}},on=>'MIDI Clock al BPM: '+(on?'ON':'OFF'));
+// controlli utili
+let mvT=0;
+rng('mvol',()=>.8,v=>{const now=Date.now();if(now-mvT<60)return;mvT=now;const x=Math.round(v*16383);sendMIDI([0xF0,0x7F,0x7F,0x04,0x01,x&0x7F,(x>>7)&0x7F,0xF7],true);},v=>Math.round(v*100)+'%');
+$('#localOn').onclick=()=>{if(sendMIDI([0xB0|S.ch,122,127]))toast('Local Control ON inviato');};
+$('#localOff').onclick=()=>{if(sendMIDI([0xB0|S.ch,122,0]))toast('Local Control OFF inviato (se supportato)');};
+$('#allOff').onclick=()=>{if(sendMIDI([0xB0|S.ch,123,0])){sendMIDI([0xB0|S.ch,120,0],true);toast('All Notes Off inviato');}};
+$('#resetCtl').onclick=()=>{if(sendMIDI([0xB0|S.ch,121,0]))toast('Reset controller inviato');};
+// SysEx
+function parseHex(s){const out=[];for(const t of s.replace(/[,;]/g,' ').split(/\s+/).filter(Boolean)){const v=parseInt(t.replace(/^0x/i,''),16);if(isNaN(v)||v<0||v>255)throw new Error('Valore hex non valido: '+t);out.push(v);}return out;}
+function buildSysex(){
+  try{const dev=parseHex($('#sxDev').value),model=parseHex($('#sxModel').value),cmd=parseHex($('#sxCmd').value),addr=parseHex($('#sxAddr').value),data=parseHex($('#sxData').value);
+    if(dev.length!==1||cmd.length!==1)throw new Error('Device ID e Comando devono essere 1 byte');if(!model.length||!addr.length)throw new Error('Inserisci Model ID e Indirizzo dalla documentazione Roland');
+    const body=[...addr,...data];const sum=body.reduce((a,b)=>a+b,0);const chk=(128-(sum%128))%128;
+    const msg=[0xF0,0x41,dev[0],...model,cmd[0],...body,chk,0xF7];
+    if(msg.slice(1,-1).some(b=>b>0x7F))throw new Error('Nei SysEx i byte devono essere ≤ 7F');
+    $('#sxPrev').textContent=hexs(msg)+'  (checksum '+chk.toString(16).toUpperCase().padStart(2,'0')+')';return msg;}
+  catch(e){$('#sxPrev').textContent='Errore: '+e.message;return null;}
+}
+$('#sxBuild').onclick=buildSysex;$('#sxSend').onclick=()=>{const m=buildSysex();if(m&&sendMIDI(m))toast('SysEx inviato');};
+$('#rawSend').onclick=()=>{try{const b=parseHex($('#rawHex').value);if(!b.length)throw new Error('Campo vuoto');if(sendMIDI(b))toast('Messaggio inviato');}catch(e){toast(e.message,true);}};
+
+/* ===================== Registratore ===================== */
+function recEv(type,a,b){R.ev.push({t:performance.now()-R.t0,type,a,b});}
+const fmtT=ms=>{const s=ms/1000;return String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0');};
+function recUi(){const has=R.ev.length>0&&!R.rec;$('#recStop').disabled=!R.rec&&!R.playing;$('#recPlay').disabled=!has;$('#recDl').disabled=!has;$('#recClear').disabled=!has;
+  $('#recBtn').disabled=R.rec||R.playing;const n=R.ev.filter(e=>e.type==='on').length;$('#recInfo').textContent=R.rec?'Registrazione in corso… '+n+' note':has?n+' note · '+fmtT(R.ev[R.ev.length-1].t-R.ev[0].t)+' di durata':'Nessuna registrazione.';}
+$('#recBtn').onclick=()=>{initAudio();stopPlay();R.ev=[];R.rec=true;R.t0=performance.now();
+  [...S.down].forEach(n=>recEv('on',n,S.vel[n]||90));if(S.pedal)recEv('cc64',64,127);
+  $('#recBtn').classList.add('on');$('#recBtn').textContent='● In registrazione';
+  R.tid=setInterval(()=>{$('#recTime').textContent=fmtT(performance.now()-R.t0);recUi();},150);recUi();};
+$('#recStop').onclick=()=>{if(R.rec){const t=performance.now()-R.t0;[...S.down].forEach(n=>R.ev.push({t,type:'off',a:n,b:0}));if(S.pedal)R.ev.push({t,type:'cc64',a:64,b:0});
+    R.rec=false;clearInterval(R.tid);$('#recBtn').classList.remove('on');$('#recBtn').textContent='● Rec';$('#recTime').textContent=fmtT(t);if(!R.ev.some(e=>e.type==='on')){R.ev=[];toast('Nessuna nota registrata',true);}}
+  else stopPlay();recUi();};
+function stopPlay(){R.timers.forEach(clearTimeout);R.timers=[];if(R.playing||R.playNotes.size){[...R.playNotes].forEach(n=>noteOff(n,'play'));R.playNotes.clear();setPedal(0,'play');}R.playing=false;recUi();}
+$('#recPlay').onclick=()=>{if(!R.ev.length)return;initAudio();stopPlay();R.playing=true;const base=R.ev[0].t;let end=0;
+  R.ev.forEach(e=>{const at=e.t-base;end=Math.max(end,at);R.timers.push(setTimeout(()=>{if(e.type==='on')noteOn(e.a,e.b,'play');else if(e.type==='off'){noteOff(e.a,'play');R.playNotes.delete(e.a);}else setPedal(e.b,'play');},at));});
+  R.timers.push(setTimeout(()=>{R.playing=false;stopPlay();},end+600));recUi();};
+$('#recClear').onclick=()=>{stopPlay();R.ev=[];$('#recTime').textContent='00:00.0';recUi();};
+tgl('#tgPlaySend',()=>S.sendPlay,v=>S.sendPlay=v,on=>'Play → FP-10: '+(on?'ON':'OFF'));
+function vlq(n){const b=[n&0x7F];while((n>>=7)>0)b.unshift((n&0x7F)|0x80);return b;}
+function buildMidi(){
+  const ppq=480,tpms=ppq*S.bpm/60000,ev=R.ev.slice().sort((a,b)=>a.t-b.t),base=ev[0].t,tr=[];
+  const us=Math.round(60000000/S.bpm);
+  tr.push(0,0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255);
+  tr.push(0,0xFF,0x58,4,S.ts.n,Math.round(Math.log2(S.ts.d)),24,8);
+  const name='FP-10 Organ Studio';tr.push(0,0xFF,0x03,name.length,...[...name].map(c=>c.charCodeAt(0)));
+  let last=0;
+  for(const e of ev){const tick=Math.max(last,Math.round((e.t-base)*tpms));tr.push(...vlq(tick-last));last=tick;
+    if(e.type==='on')tr.push(0x90,e.a,e.b);else if(e.type==='off')tr.push(0x80,e.a,0);else tr.push(0xB0,64,e.b);}
+  tr.push(0,0xFF,0x2F,0);
+  const len=tr.length,hdr=[0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,ppq>>8,ppq&255,0x4D,0x54,0x72,0x6B,(len>>24)&255,(len>>16)&255,(len>>8)&255,len&255];
+  return new Uint8Array([...hdr,...tr]);
+}
+function midiFile(){const d=new Date(),p=x=>String(x).padStart(2,'0');const name='fp10-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.mid';
+  return new File([buildMidi()],name,{type:'audio/midi'});}
+$('#recDl').onclick=()=>{if(!R.ev.length)return;try{const f=midiFile(),url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('File '+f.name+' pronto');}catch(e){toast('Errore creazione file: '+e.message,true);}};
+$('#recShare').onclick=async()=>{try{const f=midiFile();await navigator.share({files:[f],title:f.name});}catch(e){if(e&&e.name!=='AbortError')toast('Condivisione non riuscita: '+e.message,true);}};
+try{const t=new File([new Uint8Array(1)],'x.mid',{type:'audio/midi'});if(navigator.canShare&&navigator.canShare({files:[t]}))$('#recShare').style.display='';}catch(e){}
+
+/* ===================== Monitor ===================== */
+$('#monPause').onclick=e=>{mon.paused=!mon.paused;e.target.classList.toggle('on',mon.paused);e.target.textContent=mon.paused?'Riprendi':'Pausa';};
+$('#monClear').onclick=()=>{$('#monlog').innerHTML='';mon.lines=0;};
+$('#monSys').onclick=e=>{mon.showRT=!mon.showRT;e.target.textContent='Realtime: '+(mon.showRT?'visibile':'nascosto');e.target.classList.toggle('on',!mon.showRT);};
+
+/* ===================== Tab e comportamenti mobile ===================== */
+$$('#tabs button').forEach(b=>b.onclick=()=>{$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.tab));$('main').scrollTop=0;});
+let lastTE=0;
+document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTE<320&&e.cancelable&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault();lastTE=n;},{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('pointerdown',()=>{if(A.ctx&&A.ctx.state!=='running')A.ctx.resume().catch(()=>{});},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){allNotesOff();}else if(A.ctx)A.ctx.resume().catch(()=>{});});
+window.addEventListener('error',e=>log('SYS',null,'Errore JS: '+e.message));
+
+/* init */
+syncAll();paintDB();applyPreset(PRESETS[0]);S.audioOn=true;syncAll();recUi();$('#recBpm').textContent=S.bpm;
+setTimeout(()=>scrollToNote(60),50);
+</script>
+</body>
+</html>
